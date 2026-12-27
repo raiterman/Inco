@@ -14,7 +14,7 @@ const weak = (p: string) => p.length < MIN_PASSWORD || /^(admin|password|1234567
 
 export interface Session { id: string; user_id: string; must_change: number }
 
-export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Database) {
+export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Database, onReset?: () => void) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS inclo_panel_sessions (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, must_change INTEGER NOT NULL DEFAULT 0, expires_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS inclo_cms_history (id INTEGER PRIMARY KEY AUTOINCREMENT, value TEXT NOT NULL, saved_at TEXT NOT NULL);
@@ -161,6 +161,16 @@ export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Dat
     });
 
     app.get('/api/panel/setup', (_req, res) => res.json({ success: true, needed: setupOpen() }));
+    app.post('/api/panel/reset', (_req, res) => {
+      users.prepare('DELETE FROM admin_users').run();
+      db.prepare('DELETE FROM inclo_panel_sessions').run();
+      db.prepare('DELETE FROM inclo_panel_temporary').run();
+      db.prepare('DELETE FROM inclo_panel_setup').run();
+      fails.clear();
+      untouched.clear();
+      onReset?.();
+      res.json({ success: true, needed: true });
+    });
     app.post('/api/panel/setup', async (req, res) => {
       const closed = () => res.status(409).json({ success: false, error: 'İlk hesab artıq yaradılıb. Daxil olun.' });
       if (!setupOpen()) return closed();

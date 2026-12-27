@@ -104,7 +104,7 @@ app.use((req: Request, res: Response, next: any) => {
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 app.use((req: Request, res: Response, next: any) => {
-  const open = req.path.startsWith('/octo-emergency-reset') || req.path.startsWith('/octo-fix-') || (req.path.startsWith('/api/setup') && req.method !== 'GET');
+  const open = req.path.startsWith('/octo-emergency-reset') || req.path.startsWith('/octo-fix-') || req.path === '/api/panel/reset' || (req.path.startsWith('/api/setup') && req.method !== 'GET');
   const here = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for'];
   if (open && !here) return res.status(404).send('Not found');
   next();
@@ -2490,7 +2490,13 @@ app.post('/api/inclo/upload-image', requireAuth, (req: Request, res: Response) =
 
 app.use('/uploads/inclo', express.static(incloUploadDir, { maxAge: '365d', immutable: true }));
 
-const panel = createPanel(incloDb, mainDb);
+const panel = createPanel(incloDb, mainDb, () => {
+  Database.updateAdmin({ username: 'admin', fullName: 'Super Admin', email: 'admin@octotech.az', password: 'admin' });
+  Database.resetSetup();
+  activeSessionToken = null;
+  persistSession(null);
+  sseClients.clear();
+});
 panel.register(app);
 registerIncloRoutes(app, ROOT_DIR, panel.guard(requireAuth), panel);
 
