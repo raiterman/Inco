@@ -367,6 +367,8 @@ export function registerIncloRoutes(app: Express, rootDir: string, requireAuth: 
       const existing = db.prepare('SELECT * FROM inclo_posts WHERE id = ?').get(req.params.id) as any;
       if (!existing) return res.status(404).json({ success: false, error: 'Yazı tapılmadı' });
       const b = sanitizeUrlsDeep(req.body || {});
+      const title = String(b.title ?? existing.title).trim().slice(0, 300);
+      if (!title) return res.status(400).json({ success: false, error: 'Başlıq tələb olunur' });
       const now = new Date().toISOString();
       db.prepare(`
         UPDATE inclo_posts SET
@@ -377,10 +379,10 @@ export function registerIncloRoutes(app: Express, rootDir: string, requireAuth: 
           image = ?, updated_at = ?
         WHERE id = ?
       `).run(
-        b.type ?? existing.type,
-        b.status ?? existing.status,
-        b.date ?? existing.date,
-        b.title ?? existing.title,
+        ['event', 'notice', 'blog', 'parent'].includes(b.type) ? b.type : existing.type,
+        ['published', 'draft'].includes(b.status) ? b.status : existing.status,
+        String(b.date || existing.date).slice(0, 20),
+        title,
         b.title_ru ?? existing.title_ru,
         b.title_en ?? existing.title_en,
         b.summary ?? existing.summary,

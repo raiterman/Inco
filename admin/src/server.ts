@@ -89,7 +89,10 @@ app.use((req: Request, res: Response, next: any) => {
       req.path.startsWith('/api/articles') ||
       req.path.startsWith('/api/backup'));
 
-  if (!isAuthAdminWrite) {
+  // Free text from the public forms: queries are parameterised and output is escaped, so store it as written.
+  const isPublicForm = req.method === 'POST' && ['/api/inclo/applications', '/api/inclo/donations'].includes(req.path);
+
+  if (!isAuthAdminWrite && !isPublicForm) {
     if (hasSqlInjection(req.query) || hasSqlInjection(req.body)) {
       const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
       writeLog('security', 'warn', { ip, method: req.method, path: req.path, message: 'SQL Injection cəhdi bloklandı' });

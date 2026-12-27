@@ -96,7 +96,7 @@ export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Dat
         html: `<div style="font:16px/1.5 Arial,sans-serif;color:#1b2a3a;max-width:560px;margin:auto"><div style="background:#7b2ff7;color:#fff;font-weight:bold;font-size:20px;padding:18px 24px;border-radius:14px 14px 0 0">inclo School</div><div style="border:2px solid #e4e0f2;border-top:0;border-radius:0 0 14px 14px;padding:22px 24px"><h2 style="margin:0 0 12px;font-size:20px">${esc(subject)}</h2>${opts.intro ? `<p>${esc(opts.intro).replace(/\n/g, '<br>')}</p>` : ''}<table style="border-collapse:collapse;width:100%">${rows.map(([k, v]) => `<tr><td style="padding:7px 14px 7px 0;color:#66778a;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:7px 0;font-weight:bold">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table></div></div>`,
       });
     } catch (e: any) {
-      error = String(e?.message || e).slice(0, 300);
+      error = String(e?.errors?.[0]?.message || e?.message || e?.code || e).slice(0, 300);
     }
     db.prepare('INSERT INTO inclo_mail_log (ts, recipient, subject, error) VALUES (?, ?, ?, ?)').run(new Date().toISOString(), to, subject, error);
     db.prepare('DELETE FROM inclo_mail_log WHERE id NOT IN (SELECT id FROM inclo_mail_log ORDER BY id DESC LIMIT 100)').run();
