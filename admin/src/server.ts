@@ -15,7 +15,7 @@ import { seedIncloData } from './seed.js';
 import { registerIncloRoutes } from './inclo.js';
 import { createPanel } from './panel.js';
 import BetterSqlite3 from 'better-sqlite3';
-import Redis from 'ioredis';
+import { Redis } from 'ioredis';
 import bcrypt from 'bcryptjs';
 
 const BCRYPT_ROUNDS = 10;
@@ -1675,7 +1675,8 @@ try {
 
 let azRedis: Redis | null = null;
 try {
-  azRedis = new Redis({ host: '127.0.0.1', port: 6379, lazyConnect: true, connectTimeout: 2000 });
+  azRedis = new Redis({ host: '127.0.0.1', port: 6379, lazyConnect: true, connectTimeout: 2000, retryStrategy: () => null });
+  azRedis.on('error', () => {});
   azRedis.connect().catch(() => { azRedis = null; });
 } catch { azRedis = null; }
 
