@@ -49,6 +49,8 @@ Məzmun `admin/data/inclo.db` (SQLite), şəkillər `admin/uploads/inclo` qovlu�
 
 Çəkilmiş illüstrasiyalar müvəqqətidir. Fotonu `public/images/home/` qovluğuna yerin adı ilə qoyun, məsələn `hero-1.jpg`, `about.jpg`, `gallery-2.webp`, və saytı yenidən yığın. Bütün yerlərin adları: `src/lib/slots.ts`.
 
+`gallery-1` … `gallery-8` hazırda nümunə fotolardır (Unsplash, pulsuz lisenziya), mərkəzin öz otaqları deyil. Yayımdan əvvəl real fotolarla əvəz edin: paneldə **Siyahılar → Otaqlar / Qalereya** və ya bu qovluqda.
+
 ## İllüstrasiyalar, bayraqlar və ikonlar
 
 ```bash

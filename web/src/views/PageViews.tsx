@@ -54,7 +54,7 @@ export function AboutView() {
   );
 }
 
-const ROOM_SLOTS: SlotName[] = ["gallery-1", "gallery-2", "gallery-3", "gallery-4", "hero-3", "x-diaq"];
+const ROOM_SLOTS: SlotName[] = ["gallery-1", "gallery-2", "gallery-3", "gallery-4", "gallery-5", "gallery-6"];
 
 export function RoomsView() {
   const { tr } = useLang();
@@ -80,7 +80,7 @@ export function RoomsView() {
   );
 }
 
-const GALLERY_SLOTS: SlotName[] = ["gallery-1", "gallery-2", "gallery-3", "gallery-4", "hero-3", "news-event", "about-detail", "about", "x-diaq"];
+const GALLERY_SLOTS: SlotName[] = ["gallery-1", "gallery-2", "gallery-3", "gallery-4", "gallery-5", "gallery-7", "gallery-8", "about", "gallery-6"];
 
 export function GalleryView() {
   const { tr } = useLang();

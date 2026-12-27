@@ -80,7 +80,7 @@ function ListEditor({ id }: { id: string }) {
             {Object.entries(list.fields).map(([f, [label, kind]]) => {
               const cell = it.cells[f];
               if (typeof cell !== "string") return <Tri key={f} label={label} long={kind === "long"} value={cell.value} onChange={(value) => set(n, f, { ...cell, value })} />;
-              return kind === "image" ? <Picture key={f} label={label} value={cell} onChange={(v) => set(n, f, v)} /> : <Field key={f} label={label} value={cell} onChange={(v) => set(n, f, v)} />;
+              return kind === "image" ? <Picture key={f} label={label} empty={["rooms", "gallery"].includes(id) ? "Saytda nümunə foto görünür" : undefined} value={cell} onChange={(v) => set(n, f, v)} /> : <Field key={f} label={label} value={cell} onChange={(v) => set(n, f, v)} />;
             })}
           </li>
         ))}
