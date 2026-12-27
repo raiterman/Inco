@@ -10,9 +10,9 @@ import { Page } from "@/components/Page";
 import { PhotoSlot } from "@/components/PhotoSlot";
 import { useSite } from "@/components/SiteProvider";
 import { useLang } from "@/i18n/LangProvider";
-import { BENEFITS, EXTRA_FAQ, GALLERY, methodBySlug, SERVICES, serviceBySlug, SESSION, TIPS, topic, type Method, type Service } from "@/lib/content";
+import { BENEFITS, EXTRA_FAQ, methodBySlug, SERVICES, serviceBySlug, SESSION, TIPS, topic, type Method, type Service } from "@/lib/content";
 import { localized } from "@/lib/format";
-import type { SlotName } from "@/lib/slots";
+import { galleryShots } from "@/lib/gallery";
 
 function Intro({ item, eyebrow, parent }: { item: Service | Method; eyebrow: string; parent: { href: string; label: string } }) {
   const { tr } = useLang();
@@ -69,6 +69,7 @@ const COMPARED = ["x-aba", "x-nitq", "x-erqo", "x-sensor", "x-psixo", "x-qrup"] 
 export function ServiceView({ slug }: { slug: string }) {
   const { tr } = useLang();
   const s = serviceBySlug(slug)!;
+  const shots = galleryShots(useSite().cms.gallery).slice(0, 3);
   const others = COMPARED.filter((id) => id !== s.id).slice(0, 3).map((id) => topic(id) as Service);
   return (
     <Page>
@@ -104,14 +105,14 @@ export function ServiceView({ slug }: { slug: string }) {
         </div>
         <Benefits items={BENEFITS} />
       </Band>
-      <Section tone="white">
+      {shots.length > 0 && <Section tone="white">
         <Head eyebrow="Məkanımız" title="Uşaq üçün qurulmuş məkan" />
         <div className="gal3">
-          {GALLERY.slice(0, 3).map((g, i) => (
-            <figure key={g} className="room"><PhotoSlot name={`gallery-${i + 1}` as SlotName} alt={tr(g)} tint={s.color} sizes="(max-width: 760px) 90vw, 400px" depth={0.1} /><figcaption>{tr(g)}</figcaption></figure>
+          {shots.map((g, i) => (
+            <figure key={i} className="room"><PhotoSlot name={g.slot} src={g.image} alt={tr(g.caption)} tint={s.color} sizes="(max-width: 760px) 90vw, 400px" depth={0.1} />{g.caption && <figcaption>{tr(g.caption)}</figcaption>}</figure>
           ))}
         </div>
-      </Section>
+      </Section>}
       <FaqSection eyebrow="Tez-tez verilən suallar" title={s.title} items={[...s.faq, ...EXTRA_FAQ]} />
       <Section tone="white">
         <Head eyebrow="Digər xidmətlər" title="Terapiya istiqamətləri" more={{ href: "/xidmetler", label: "Bütün xidmətlər" }} />

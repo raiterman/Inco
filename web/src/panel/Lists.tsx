@@ -3,7 +3,10 @@
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FAQS, GALLERY, LEADERS, METHODS, ROLES, ROOMS, SERVICES } from "@/lib/content";
-import { Box, Field, mayLeave, Picture, Remove, SaveBar, Tabs, Title, Tri } from "./fields";
+import { useSite } from "@/components/SiteProvider";
+import { sampleSlot } from "@/lib/gallery";
+import type { PhotoFiles } from "@/lib/slots";
+import { AddPhotos, Box, Field, mayLeave, Picture, Remove, SaveBar, Tabs, Title, Tri } from "./fields";
 import { textOf, useStore, withText, type Content, type Lang3, type Row } from "./store";
 
 type Kind = "text" | "tri" | "long" | "image";
@@ -15,15 +18,21 @@ const LISTS: Record<string, List> = {
   reviews: { name: "Rəylər", add: "Rəy əlavə et", text: "Yalnız valideynin razılığı ilə yazılmış real rəyləri əlavə edin.", fields: { author: ["Valideynin adı", "text"], text: ["Rəy", "long"] }, start: [] },
   faqs: { name: "Suallar", add: "Sual əlavə et", text: "Tez-tez verilən suallar.", fields: { q: ["Sual", "tri"], a: ["Cavab", "long"] }, start: FAQS.map(([q, a]) => ({ q, a })) },
   rooms: { name: "Otaqlar", add: "Otaq əlavə et", text: "“Məkanımız” səhifəsi.", fields: { image: ["Foto", "image"], title: ["Otaq", "tri"], description: ["Təsvir", "long"] }, start: ROOMS.map(([title, description]) => ({ title, description })) },
-  gallery: { name: "Qalereya", add: "Şəkil əlavə et", text: "İlk 4 şəkil ana səhifədə də görünür.", fields: { image: ["Foto", "image"], caption: ["Şəklin adı", "tri"] }, start: GALLERY.map((caption) => ({ caption })) },
+  gallery: { name: "Qalereya", add: "Şəkil əlavə et", text: "İstədiyiniz qədər şəkil əlavə edin, silin, sırasını dəyişin. İlk 4 şəkil ana səhifədə, ilk 3 şəkil xidmət səhifələrində də görünür.", fields: { image: ["Foto", "image"], caption: ["Şəklin adı", "tri"] }, start: GALLERY.map((caption) => ({ caption })) },
 };
 type Cell = string | { key: string; shown: Lang3; value: Lang3 };
 type Item = { id: number; cells: Record<string, Cell> };
 let nextId = 1;
 
-function open(c: Content, id: string): Item[] {
+const PHOTOS = ["rooms", "gallery"];
+
+function open(c: Content, id: string, files: PhotoFiles): Item[] {
   const saved = c[id] as Row[] | undefined;
-  return (saved?.length ? saved : LISTS[id].start).map((row) => item(c, id, row));
+  const rows = saved?.length || (saved && id === "gallery") ? saved : LISTS[id].start;
+  return rows.map((row) => {
+    const slot = PHOTOS.includes(id) && !row.image ? sampleSlot(String(row.title ?? row.caption ?? "")) : undefined;
+    return item(c, id, slot ? { ...row, image: files[slot] } : row);
+  });
 }
 function item(c: Content, id: string, row: Row): Item {
   const cells = Object.fromEntries(Object.entries(LISTS[id].fields).map(([f, [, kind]]) => {
@@ -61,7 +70,9 @@ export function Lists() {
 function ListEditor({ id }: { id: string }) {
   const { content, save } = useStore();
   const list = LISTS[id];
-  const [items, setItems] = useState(() => open(content, id));
+  const { files } = useSite();
+  const photos = id === "gallery";
+  const [items, setItems] = useState(() => open(content, id, files));
   const [dirty, setDirty] = useState(false);
   const change = (next: Item[]) => { setItems(next); setDirty(true); };
   const set = (n: number, f: string, v: Cell) => change(items.map((it, i) => (i === n ? { ...it, cells: { ...it.cells, [f]: v } } : it)));
@@ -69,7 +80,9 @@ function ListEditor({ id }: { id: string }) {
   return (
     <>
       <p className="pn-note">{list.text}</p>
-      <ol className="pn-items">
+      {photos && <AddPhotos label="Şəkil əlavə et" onAdd={(image) => { setItems((now) => [...now, item(content, id, { image })]); setDirty(true); }} />}
+      {photos && <p className="pn-note" role="status">{items.length ? `${items.length} şəkil` : "Qalereya boşdur. Yadda saxlasanız, ana səhifədə də bu bölmə görünməyəcək."}</p>}
+      <ol className={photos ? "pn-items pn-photos" : "pn-items"}>
         {items.map((it, n) => (
           <li key={it.id} className="pn-box">
             <div className="pn-item-top"><b>{n + 1}</b>
@@ -80,13 +93,13 @@ function ListEditor({ id }: { id: string }) {
             {Object.entries(list.fields).map(([f, [label, kind]]) => {
               const cell = it.cells[f];
               if (typeof cell !== "string") return <Tri key={f} label={label} long={kind === "long"} value={cell.value} onChange={(value) => set(n, f, { ...cell, value })} />;
-              return kind === "image" ? <Picture key={f} label={label} empty={["rooms", "gallery"].includes(id) ? "Saytda nümunə foto görünür" : undefined} value={cell} onChange={(v) => set(n, f, v)} /> : <Field key={f} label={label} value={cell} onChange={(v) => set(n, f, v)} />;
+              return kind === "image" ? <Picture key={f} label={label} fixed={photos} empty={PHOTOS.includes(id) ? "Saytda nümunə foto görünür" : undefined} value={cell} onChange={(v) => set(n, f, v)} /> : <Field key={f} label={label} value={cell} onChange={(v) => set(n, f, v)} />;
             })}
           </li>
         ))}
       </ol>
-      <button type="button" className="btn btn-line" onClick={() => change([...items, item(content, id, {})])}><Icon name="plus" />{list.add}</button>
-      <SaveBar dirty={dirty} onCancel={() => { setItems(open(content, id)); setDirty(false); }} onSave={async () => { if (await save(close(content, id, items))) setDirty(false); }} />
+      {!photos && <button type="button" className="btn btn-line" onClick={() => change([...items, item(content, id, {})])}><Icon name="plus" />{list.add}</button>}
+      <SaveBar dirty={dirty} onCancel={() => { setItems(open(content, id, files)); setDirty(false); }} onSave={async () => { if (await save(close(content, id, items))) setDirty(false); }} />
     </>
   );
 }

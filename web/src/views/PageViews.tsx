@@ -16,9 +16,9 @@ import { PhotoSlot } from "@/components/PhotoSlot";
 import { useSite } from "@/components/SiteProvider";
 import { useLang } from "@/i18n/LangProvider";
 import type { FullPost, Post } from "@/lib/cms";
-import { ABOUT_LINKS, BENEFITS, DAY, DAY_NOTES, DONATE, EXTRA_FAQ, FAQS, GALLERY, LETTER, METHODS, PARENT_TOPICS, PLATFORM, POST_TYPES, PROMISE, ROLES, ROOMS, SAFETY, SERVICES, TIPS, topic, TRUST, type Pair, type Service } from "@/lib/content";
+import { ABOUT_LINKS, BENEFITS, DAY, DAY_NOTES, DONATE, EXTRA_FAQ, FAQS, LETTER, METHODS, PARENT_TOPICS, PLATFORM, POST_TYPES, PROMISE, ROLES, ROOMS, SAFETY, SERVICES, TIPS, topic, TRUST, type Pair, type Service } from "@/lib/content";
 import { formatDate, localized } from "@/lib/format";
-import type { SlotName } from "@/lib/slots";
+import { galleryShots, sampleSlot } from "@/lib/gallery";
 
 const ABOUT = { href: "/haqqimizda", label: "Haqqımızda" };
 
@@ -54,8 +54,6 @@ export function AboutView() {
   );
 }
 
-const ROOM_SLOTS: SlotName[] = ["gallery-1", "gallery-2", "gallery-3", "gallery-4", "gallery-5", "gallery-6"];
-
 export function RoomsView() {
   const { tr } = useLang();
   const own = useSite().cms.rooms;
@@ -68,7 +66,7 @@ export function RoomsView() {
         <div className="places">
           {rooms.map((r, i) => (
             <article key={i} style={{ "--tint": COLORS[i % COLORS.length] } as CSSProperties}>
-              <PhotoSlot name={ROOM_SLOTS[i % ROOM_SLOTS.length]} src={r.image} alt={tr(r.title)} tint={COLORS[i % COLORS.length]} sizes="(max-width: 900px) 90vw, 600px" depth={0.14} />
+              <PhotoSlot name={sampleSlot(r.title) ?? "gallery-1"} src={r.image} alt={tr(r.title)} tint={COLORS[i % COLORS.length]} sizes="(max-width: 900px) 90vw, 600px" depth={0.14} />
               <Float amount={26}><h2>{tr(r.title)}</h2><p className="lead">{tr(r.description)}</p></Float>
             </article>
           ))}
@@ -80,22 +78,20 @@ export function RoomsView() {
   );
 }
 
-const GALLERY_SLOTS: SlotName[] = ["gallery-1", "gallery-2", "gallery-3", "gallery-4", "gallery-5", "gallery-7", "gallery-8", "about", "gallery-6"];
-
 export function GalleryView() {
   const { tr } = useLang();
-  const own = useSite().cms.gallery;
-  const items = own?.length ? own : GALLERY.map((caption) => ({ caption, image: "" }));
+  const items = galleryShots(useSite().cms.gallery);
   return (
     <Page>
       <PageHead crumbs={[ABOUT]} current="Qalereya" eyebrow="Haqqımızda" title="Qalereya" lead="Mərkəzin real fotoları burada yerləşdiriləcək." cutout="rainbow" photo="gallery-4" color="#f5a623" />
       <AboutNav current="/qalereya" />
       <Section tone="white">
+        {!items.length && <p className="sub">{tr("Tezliklə burada fotolar olacaq.")}</p>}
         <div className="masonry">
           {items.map((g, i) => (
             <Float key={i} amount={[-14, 26, -14][i % 3]}>
               <figure className="room">
-                <PhotoSlot name={GALLERY_SLOTS[i % GALLERY_SLOTS.length]} src={g.image} alt={tr(g.caption ?? "")} tint={COLORS[i % COLORS.length]} sizes="(max-width: 600px) 90vw, 400px" depth={0.12} />
+                <PhotoSlot name={g.slot} src={g.image} alt={tr(g.caption)} tint={COLORS[i % COLORS.length]} sizes="(max-width: 600px) 90vw, 400px" depth={0.12} />
                 {g.caption && <figcaption>{tr(g.caption)}</figcaption>}
               </figure>
             </Float>

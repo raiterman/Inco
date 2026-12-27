@@ -13,8 +13,8 @@ import { Services } from "@/components/Services";
 import { useSite } from "@/components/SiteProvider";
 import { useLang } from "@/i18n/LangProvider";
 import type { Post } from "@/lib/cms";
-import { BENEFITS, FACTS, FAQS, GALLERY, PROMISE, TRUST } from "@/lib/content";
-import type { SlotName } from "@/lib/slots";
+import { BENEFITS, FACTS, FAQS, PROMISE, TRUST } from "@/lib/content";
+import { galleryShots } from "@/lib/gallery";
 
 const HOME_ROLES = ["Direktor", "ABA terapevt", "Loqoped", "Psixoloq"];
 
@@ -22,12 +22,13 @@ export function HomeView({ posts }: { posts: Post[] }) {
   const { tr } = useLang();
   const { cms } = useSite();
 
+  const shots = galleryShots(cms.gallery).slice(0, 4);
   const room = (i: number, className: string) => {
-    const caption = cms.gallery?.[i]?.caption || GALLERY[i];
+    const { caption, image, slot } = shots[i];
     return (
-      <figure className={className}>
-        <PhotoSlot name={`gallery-${i + 1}` as SlotName} src={cms.gallery?.[i]?.image} alt={tr(caption)} tint={["#ab47bc", "#2f9be0", "#26a69a", "#f5a623"][i]} sizes="(max-width: 760px) 100vw, 400px" depth={0.14} />
-        <figcaption>{tr(caption)}</figcaption>
+      <figure key={i} className={className}>
+        <PhotoSlot name={slot} src={image} alt={tr(caption)} tint={["#ab47bc", "#2f9be0", "#26a69a", "#f5a623"][i]} sizes="(max-width: 760px) 100vw, 400px" depth={0.14} />
+        {caption && <figcaption>{tr(caption)}</figcaption>}
       </figure>
     );
   };
@@ -78,14 +79,14 @@ export function HomeView({ posts }: { posts: Post[] }) {
       <Section><Head eyebrow="Rəhbərlik" title="Peşəkar komanda" /><Leaders /></Section>
       <Section tone="white"><Head eyebrow="Komandamız" title="Uşağınızın dostları" more={{ href: "/haqqimizda", label: "Haqqımızda" }} /><Team roles={HOME_ROLES} max={8} /></Section>
 
-      <Section>
+      {shots.length > 0 && <Section>
         <Head eyebrow="Məkanımız" title="Uşaq üçün qurulmuş məkan" more={{ href: "/qalereya", label: "Qalereya" }} />
-        <div className="rooms">
+        {shots.length < 4 ? <div className="gal3">{shots.map((_, i) => room(i, "room"))}</div> : <div className="rooms">
           <Float amount={-24}>{room(0, "room tall")}</Float>
           <Float amount={36} className="rooms-mid">{room(1, "room")}{room(2, "room")}</Float>
           <Float amount={-24}>{room(3, "room tall")}</Float>
-        </div>
-      </Section>
+        </div>}
+      </Section>}
 
       <Section tone="white">
         <Head eyebrow="Elanlar və bloq" title="Bizdə nə var, nə yox" more={{ href: "/elanlar", label: "Hamısı" }} />

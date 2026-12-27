@@ -45,7 +45,7 @@ export function Switch({ label, hint, on, onChange }: { label: string; hint?: st
   return <label className="pn-switch"><input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} /><span><b>{label}</b>{hint && <small>{hint}</small>}</span></label>;
 }
 
-export function Picture({ value, onChange, label = "Şəkil", empty = "Hələ şəkil yoxdur" }: { value?: string; onChange: (url: string) => void; label?: string; empty?: string }) {
+export function Picture({ value, onChange, label = "Şəkil", empty = "Hələ şəkil yoxdur", fixed }: { value?: string; onChange: (url: string) => void; label?: string; empty?: string; fixed?: boolean }) {
   const { notify } = useStore();
   const [busy, setBusy] = useState(false);
   return (
@@ -61,9 +61,27 @@ export function Picture({ value, onChange, label = "Şəkil", empty = "Hələ ş
             setBusy(false);
           }} />
         </label>
-        {value && <button type="button" className="pn-link" onClick={() => onChange("")}>Sil</button>}
+        {value && !fixed && <button type="button" className="pn-link" onClick={() => onChange("")}>Sil</button>}
       </div>
     </div>
+  );
+}
+
+/** Pick any number of photos at once; each one is handed over as soon as it is uploaded. */
+export function AddPhotos({ label, onAdd }: { label: string; onAdd: (url: string) => void }) {
+  const { notify } = useStore();
+  const [left, setLeft] = useState(0);
+  return (
+    <label className="btn btn-main pn-add"><Icon name="plus" />{left ? `Yüklənir… (${left} qalıb)` : label}
+      <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif" disabled={left > 0} onChange={async (e) => {
+        const files = [...(e.target.files ?? [])]; e.target.value = "";
+        for (const [i, file] of files.entries()) {
+          setLeft(files.length - i);
+          try { onAdd(await upload(file)); } catch (x) { notify(`${file.name}: ${(x as Error).message}`, true); }
+        }
+        setLeft(0);
+      }} />
+    </label>
   );
 }
 

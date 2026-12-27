@@ -11,6 +11,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   "Mərkəzdə adi bir gün, geniş plan": ["Обычный день в центре, общий план", "An ordinary day at the centre, wide shot"],
   "Portret": ["Портрет", "Portrait"],
   "Komanda və uşaqlar birlikdə": ["Команда и дети вместе", "The team and children together"],
+  "Tezliklə burada fotolar olacaq.": ["Скоро здесь появятся фотографии.", "Photos are coming soon."],
   "Slaydları dayandır": ["Остановить слайды", "Pause slides"],
   "Slaydları davam etdir": ["Продолжить слайды", "Resume slides"],
   "Menyunu bağla": ["Закрыть меню", "Close menu"],
