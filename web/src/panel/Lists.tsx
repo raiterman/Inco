@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FAQS, GALLERY, LEADERS, METHODS, ROLES, ROOMS, SERVICES } from "@/lib/content";
-import { Box, Field, Picture, Remove, SaveBar, Tabs, Title, Tri } from "./fields";
+import { Box, Field, mayLeave, Picture, Remove, SaveBar, Tabs, Title, Tri } from "./fields";
 import { textOf, useStore, withText, type Content, type Lang3, type Row } from "./store";
 
 type Kind = "text" | "tri" | "long" | "image";
@@ -52,7 +52,7 @@ export function Lists() {
   return (
     <>
       <Title text="Sıranı oxlarla dəyişin, lazım olmayanı silin.">Siyahılar</Title>
-      <Tabs items={[...Object.entries(LISTS).map(([id, l]) => [id, l.name] as const), ["services", "Xidmətlər"] as const]} value={tab} onChange={setTab} />
+      <Tabs items={[...Object.entries(LISTS).map(([id, l]) => [id, l.name] as const), ["services", "Xidmətlər"] as const]} value={tab} onChange={(t) => { if (t !== tab && mayLeave()) setTab(t); }} />
       {tab === "services" ? <ServiceTexts /> : <ListEditor key={tab} id={tab} />}
     </>
   );

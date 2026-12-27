@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Cutout } from "@/components/Cutout";
 import { Icon } from "@/components/Icon";
+import type { IconName } from "@/icons/names";
 import { upload, useStore, type Lang3 } from "./store";
+
+const unsaved = new Set<object>();
+/** Ask before throwing away edits that are not saved yet. */
+export const mayLeave = () => !unsaved.size || window.confirm("Dəyişiklik yadda saxlanmayıb. Saxlamadan çıxsanız, itəcək.\n\nYenə də çıxılsın?");
 
 const NAMES = { az: "Azərbaycanca", ru: "Rusca", en: "İngiliscə" } as const;
 
@@ -28,6 +33,11 @@ export function Grow({ value, onChange, label, min = 1, placeholder }: { value: 
 }
 
 export function Field({ label, hint, value, onChange, type = "text", placeholder, auto }: { label: string; hint?: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; auto?: string }) {
+  const [seen, setSeen] = useState(false);
+  if (type === "password") return (
+    <div className="pn-field"><label><b>{label}</b><input type={seen ? "text" : "password"} value={value} placeholder={placeholder} autoComplete={auto ?? "off"} autoCapitalize="none" spellCheck={false} onChange={(e) => onChange(e.target.value)} /></label>
+      <button type="button" className="pn-link pn-eye" aria-pressed={seen} onClick={() => setSeen(!seen)}><Icon name="eye" />{seen ? "Şifrəni gizlət" : "Şifrəni göstər"}</button>{hint && <small>{hint}</small>}</div>
+  );
   return <label className="pn-field"><b>{label}</b><input type={type} value={value} placeholder={placeholder} autoComplete={auto ?? "off"} onChange={(e) => onChange(e.target.value)} />{hint && <small>{hint}</small>}</label>;
 }
 
@@ -57,11 +67,11 @@ export function Picture({ value, onChange, label = "Şəkil", empty = "Hələ ş
   );
 }
 
-export function Remove({ onYes, label = "Sil" }: { onYes: () => void; label?: string }) {
+export function Remove({ onYes, label = "Sil", yes = "Bəli, sil", no = "Saxla", icon = "trash" }: { onYes: () => void; label?: string; yes?: string; no?: string; icon?: IconName }) {
   const [ask, setAsk] = useState(false);
   return ask
-    ? <span className="pn-ask"><button type="button" className="pn-link bad" onClick={() => { setAsk(false); onYes(); }}>Bəli, sil</button><button type="button" className="pn-link" onClick={() => setAsk(false)}>Saxla</button></span>
-    : <button type="button" className="pn-link" onClick={() => setAsk(true)}><Icon name="trash" />{label}</button>;
+    ? <span className="pn-ask"><button type="button" className="pn-link bad" onClick={() => { setAsk(false); onYes(); }}>{yes}</button><button type="button" className="pn-link" onClick={() => setAsk(false)}>{no}</button></span>
+    : <button type="button" className="pn-link" onClick={() => setAsk(true)}><Icon name={icon} />{label}</button>;
 }
 
 export function SaveBar({ dirty, onSave, onCancel }: { dirty: boolean; onSave: () => Promise<unknown>; onCancel: () => void }) {
@@ -69,8 +79,10 @@ export function SaveBar({ dirty, onSave, onCancel }: { dirty: boolean; onSave: (
   useEffect(() => {
     if (!dirty) return;
     const stay = (e: BeforeUnloadEvent) => e.preventDefault();
+    const mark = {};
+    unsaved.add(mark);
     window.addEventListener("beforeunload", stay);
-    return () => window.removeEventListener("beforeunload", stay);
+    return () => { unsaved.delete(mark); window.removeEventListener("beforeunload", stay); };
   }, [dirty]);
   if (!dirty) return null;
   return (

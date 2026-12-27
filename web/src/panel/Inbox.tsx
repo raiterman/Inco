@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Box, Remove, Tabs, Title, when } from "./fields";
+import { hasIban, waDigits } from "@/lib/contact";
 import { api, useStore, type Content } from "./store";
 
 type Form = { id: string; status: string; created_at: string; phone: string; message: string; lang: string } & Record<string, string | number>;
@@ -12,7 +13,7 @@ function missing(c: Content, mail: boolean): [string, string][] {
   const has = (v?: string) => Boolean(v) && !/X{2,}|yazılacaq|AZ00/i.test(v!);
   return ([
     [has(c.contact?.phone), "Telefon nömrəsi", "contact"], [has(c.contact?.whatsapp), "WhatsApp", "contact"], [has(c.contact?.address), "Ünvan", "contact"],
-    [has(c.contact?.email), "E-poçt ünvanı", "contact"], [/IBAN/i.test(c.bank?.details ?? "") && has(c.bank?.details), "İanə üçün bank rekvizitləri (IBAN)", "contact"],
+    [has(c.contact?.email), "E-poçt ünvanı", "contact"], [hasIban(c.bank?.details ?? "") && has(c.bank?.details), "İanə üçün bank rekvizitləri (IBAN)", "contact"],
     [((c.team as { name?: string }[]) ?? []).some((m) => m.name), "Komandanın adları", "lists"], [Boolean((c.reviews as unknown[])?.length), "Valideyn rəyləri", "lists"],
     [mail, "Müraciətlər e-poçtunuza gəlsin", "mail"],
   ] as [boolean, string, string][]).filter(([ok]) => !ok).map(([, t, to]) => [t, to]);
@@ -71,7 +72,7 @@ export function Inbox({ onCount }: { onCount: (n: number) => void }) {
                 <h2>{f.parent_name || f.name || "Adsız"}{tab === "donations" && <em>{f.amount} AZN</em>}</h2>
                 <time dateTime={f.created_at}>{when(f.created_at)}</time>
               </div>
-              <p className="pn-ways">{f.phone && <a href={`tel:${f.phone.replace(/[^+\d]/g, "")}`}><Icon name="phone" />{f.phone}</a>}{f.email && <a href={`mailto:${f.email}`}><Icon name="envelope-simple" />{f.email}</a>}</p>
+              <p className="pn-ways">{f.phone && <a href={`tel:${f.phone.replace(/[^+\d]/g, "")}`}><Icon name="phone" />{f.phone}</a>}{f.phone && <a href={`https://wa.me/${waDigits(f.phone)}`} target="_blank" rel="noopener"><Icon name="whatsapp-logo" />WhatsApp</a>}{f.email && <a href={`mailto:${f.email}`}><Icon name="envelope-simple" />{f.email}</a>}</p>
               <dl>
                 {([["Uşağın yaşı", f.child_age], ["Maraq", f.interest], [tab === "donations" ? "Məlumat" : "Mesaj", f.message], ["Dil", f.lang?.toUpperCase()]] as [string, string][]).filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
               </dl>

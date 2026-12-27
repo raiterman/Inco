@@ -17,7 +17,7 @@ export function Editor() {
   const frame = useRef<HTMLIFrameElement>(null);
   const [page, setPage] = useState("/");
   const [mode, setMode] = useState<"edit" | "walk">("edit");
-  const [size, setSize] = useState<"wide" | "phone">("wide");
+  const [size, setSize] = useState<"wide" | "phone">(() => (window.innerWidth <= 640 ? "phone" : "wide"));
   const [lang, setLang] = useState<keyof Lang3>("az");
   const [picked, setPicked] = useState<Picked | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,10 +94,11 @@ export function Editor() {
       <div className="pn-tools">
         <label className="pn-pick"><span>Səhifə</span><select value={page} onChange={(e) => { scroll.current = 0; setPicked(null); setPage(e.target.value); }}>{PAGES.map(([p, t]) => <option key={p} value={p}>{t}</option>)}</select></label>
         <Tabs items={[["edit", "Dəyiş"], ["walk", "Saytda gəz"]]} value={mode} onChange={setMode} />
-        <Tabs items={[["wide", "Kompüter"], ["phone", "Telefon"]]} value={size} onChange={setSize} />
+        <div className="pn-size"><Tabs items={[["wide", "Kompüter"], ["phone", "Telefon"]]} value={size} onChange={setSize} /></div>
         <Tabs items={[["az", "AZ"], ["ru", "RU"], ["en", "EN"]]} value={lang} onChange={setLang} />
       </div>
-      <div className={`pn-stage ${size}`}>
+      <p className="pn-tip"><Icon name="cursor-click" />{mode === "edit" ? "Dəyişmək istədiyiniz mətnə və ya şəklə toxunun" : "Saytda gəzirsiniz. Dəyişmək üçün “Dəyiş” seçin"}</p>
+      <div className={size === "phone" ? "pn-stage narrow" : "pn-stage"}>
         <div ref={stage} className="pn-view"><iframe ref={frame} name="inclo-edit" src={page} style={fit} title="Saytın önizləməsi" onLoad={ready} /></div>
         <aside className={picked ? "pn-drawer on" : "pn-drawer"} aria-label="Seçilən hissə">
           {picked ? (

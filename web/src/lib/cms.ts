@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { hasIban, waDigits } from "./contact";
 import { withSlugs } from "./slug";
 
 export const ADMIN_URL = process.env.INCLO_ADMIN_URL ?? "http://localhost:4320";
@@ -62,14 +63,14 @@ function httpsUrl(value: string | undefined, allow: (u: URL) => boolean): string
 function clean(raw: RawCms): Cms {
   const c = raw.contact ?? {};
   const phone = real(c.phone);
-  const waDigits = real(c.whatsapp)?.replace(/\D/g, "");
+  const whatsapp = waDigits(real(c.whatsapp) ?? "");
   const bankLines = (raw.bank?.details ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !/X{3,}|AZ00|Yazılacaq|:\s*0+$/i.test(l));
   return {
     ...raw,
     contact: {
       phone,
       tel: phone && `tel:${phone.replace(/[^+\d]/g, "")}`,
-      whatsapp: waDigits && `https://wa.me/${waDigits}`,
+      whatsapp: whatsapp ? `https://wa.me/${whatsapp}` : undefined,
       email: real(c.email),
       address: real(c.address),
       hours: c.hours || "B.e.–Şənbə, 09:00–18:00",
@@ -79,7 +80,7 @@ function clean(raw: RawCms): Cms {
       const url = httpsUrl(raw.social?.[name.toLowerCase()], (u) => u.pathname.length > 1);
       return url ? [{ name, url }] : [];
     }),
-    bank: bankLines.some((l) => /IBAN/i.test(l)) ? { title: raw.bank?.title || "Bank rekvizitləri", lines: bankLines } : undefined,
+    bank: bankLines.some(hasIban) ? { title: raw.bank?.title || "Bank rekvizitləri", lines: bankLines } : undefined,
     team: raw.team?.map((m) => ({ ...m, name: real(m.name) ?? "" })),
     leadership: raw.leadership?.map((l) => ({ ...l, name: real(l.name) ?? "", quote: real(l.quote) })),
     reviews: raw.reviews?.filter((r) => real(r.text)),

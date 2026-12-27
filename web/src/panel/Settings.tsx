@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { METHODS, PAGE_META, SERVICES } from "@/lib/content";
+import { hasIban, isEmbedMap, linkUrl, mapUrl } from "@/lib/contact";
 import { DONATION_OPTIONS } from "@/lib/forms";
 import { Box, Field, Grow, Picture, Remove, SaveBar, Switch, Title, when } from "./fields";
 import { api, useStore, type Content } from "./store";
@@ -11,7 +12,7 @@ type Part = "contact" | "social" | "bank" | "brand";
 const CONTACT: [Part, string, string, string?, string?][] = [
   ["contact", "phone", "Telefon", "+994 50 123 45 67"], ["contact", "whatsapp", "WhatsApp nömrəsi", "+994 50 123 45 67"], ["contact", "email", "E-poçt", "info@…"],
   ["contact", "address", "Ünvan", "Bakı, …"], ["contact", "hours", "İş saatları", "B.e.–Şənbə, 09:00–18:00"],
-  ["contact", "mapEmbedUrl", "Xəritə", "https://www.google.com/maps/embed?…", "Google Maps → Paylaş → Xəritəni yerləşdir. src içindəki ünvanı bura qoyun."],
+  ["contact", "mapEmbedUrl", "Xəritə", "https://www.google.com/maps/embed?…", "Google Maps → Paylaş → Xəritəni yerləşdir → HTML-i kopyala. Kopyaladığınızı olduğu kimi bura qoyun."],
 ];
 const EXTRA_FIELDS = [["childAge", "Uşağın yaşı"], ["interest", "Nə ilə maraqlanır"], ["message", "Mesaj"]];
 
@@ -20,14 +21,22 @@ export function Contact() {
   const [c, setC] = useState<Content>(content);
   const set = (part: Part, key: string, v: string) => setC({ ...c, [part]: { ...c[part], [key]: v } });
   const hide = c.form?.hide ?? [];
+  const map = mapUrl(c.contact?.mapEmbedUrl ?? "");
+  const bank = c.bank?.details?.trim();
+  const tidy = (): Content => ({
+    ...c,
+    ...(c.contact && { contact: { ...c.contact, mapEmbedUrl: map } }),
+    ...(c.social && { social: Object.fromEntries(Object.entries(c.social).map(([k, v]) => [k, linkUrl(v)])) }),
+  });
   return (
     <>
       <Title text="Boş qalan məlumat saytda görünmür.">Əlaqə və logo</Title>
       <Box title="Logo" text="Şəffaf fonlu PNG və ya WEBP daha yaxşı görünür. Logo yoxdursa, saytın öz logosu qalır."><Picture label="Logo" value={c.brand?.logo} empty="Saytın öz logosu görünür" onChange={(v) => set("brand", "logo", v)} /></Box>
-      <Box title="Əlaqə"><div className="pn-two">{CONTACT.map(([p, k, label, ph, hint]) => <Field key={k} label={label} hint={hint} placeholder={ph} value={c[p]?.[k] ?? ""} onChange={(v) => set(p, k, v)} />)}</div></Box>
+      <Box title="Əlaqə"><div className="pn-two">{CONTACT.map(([p, k, label, ph, hint]) => <Field key={k} label={label} hint={hint} placeholder={ph} value={c[p]?.[k] ?? ""} onChange={(v) => set(p, k, k === "mapEmbedUrl" ? mapUrl(v) : v)} />)}</div>{map && !isEmbedMap(map) && <p className="pn-warn"><Icon name="warning" />Bu link xəritəni göstərmir. “Linki kopyala” yox, “Xəritəni yerləşdir” bölməsindəki HTML-i kopyalayın.</p>}</Box>
       <Box title="Sosial şəbəkələr"><div className="pn-two">{["instagram", "facebook", "youtube"].map((k) => <Field key={k} label={k[0].toUpperCase() + k.slice(1)} placeholder={`https://www.${k}.com/…`} value={c.social?.[k] ?? ""} onChange={(v) => set("social", k, v)} />)}</div></Box>
       <Box title="Bank rekvizitləri" text="İanə edən şəxs təsdiqdən sonra bunu görür. IBAN yazılmayıbsa, rekvizitlər göstərilmir.">
         <label className="pn-field"><b>Hər məlumat ayrı sətirdə</b><Grow min={5} value={c.bank?.details ?? ""} placeholder={"Alan: …\nBank: …\nIBAN: AZ…\nVÖEN: …"} onChange={(v) => set("bank", "details", v)} /></label>
+        {bank && !hasIban(bank) && <p className="pn-warn"><Icon name="warning" />IBAN tapılmadı. IBAN yazılana qədər rekvizitlər saytda görünmür.</p>}
       </Box>
       <Box title="İanə paketləri" text="Adları və təsvirləri “Saytı redaktə et” bölməsində dəyişin.">
         {DONATION_OPTIONS.map((o) => {
@@ -37,7 +46,7 @@ export function Contact() {
         })}
       </Box>
       <Box title="Müraciət formu" text="Ad və telefon həmişə soruşulur.">{EXTRA_FIELDS.map(([k, label]) => <Switch key={k} label={label} on={!hide.includes(k)} onChange={(on) => setC({ ...c, form: { hide: on ? hide.filter((x) => x !== k) : [...hide, k] } })} />)}</Box>
-      <SaveBar dirty={c !== content} onCancel={() => setC(content)} onSave={() => save(c)} />
+      <SaveBar dirty={c !== content} onCancel={() => setC(content)} onSave={() => save(tidy())} />
     </>
   );
 }
@@ -73,6 +82,15 @@ export function Seo() {
 type Smtp = { host: string; port: number; user: string; password?: string; from_name: string; from_email: string; notify_email: string; enabled: boolean; hasPassword: boolean; donorReply: boolean };
 const SERVERS: [string, string, number][] = [["Gmail", "smtp.gmail.com", 587], ["Outlook", "smtp.office365.com", 587], ["Yandex", "smtp.yandex.com", 465], ["Mail.ru", "smtp.mail.ru", 465]];
 
+const SMTP_HELP: [RegExp, string][] = [
+  [/invalid login|\b53[45]\b|auth/i, "İstifadəçi adı və ya şifrə səhvdir. Gmail üçün adi şifrə yox, “App password” lazımdır."],
+  [/ENOTFOUND|EAI_AGAIN|EDNS/i, "SMTP server tapılmadı. Ünvanı yoxlayın."],
+  [/ECONNREFUSED|ETIMEDOUT|timeout|ESOCKET|EHOSTUNREACH/i, "Serverə qoşulmaq olmadı. Portu yoxlayın (587 və ya 465)."],
+  [/certificate|SSL|TLS/i, "Təhlükəsiz qoşulma alınmadı. Port 587 və ya 465 olmalıdır."],
+  [/recipient|mailbox|\b55\d\b/i, "Server bu ünvanı qəbul etmədi. Alan və göndərən ünvanları yoxlayın."],
+];
+const smtpHelp = (error: string) => SMTP_HELP.find(([r]) => r.test(error))?.[1] ?? error;
+
 export function Mail() {
   const { notify } = useStore();
   const [saved, setSaved] = useState<Smtp | null>(null);
@@ -84,16 +102,17 @@ export function Mail() {
   useEffect(() => { load(); }, [load]);
   if (!s) return <Title>E-poçt</Title>;
   const set = (part: Partial<Smtp>) => setS({ ...s, ...part });
+  const preset = SERVERS.some(([, h]) => h === s.host);
   return (
     <>
       <Title text="Yeni müraciət və ianə gələndə sizə məktub göndərilsin.">E-poçt (SMTP)</Title>
       <Box title="1. Poçt xidmətini seçin">
-        <div className="pn-tabs">{SERVERS.map(([n, host, port]) => <button key={n} type="button" aria-pressed={s.host === host} onClick={() => set({ host, port })}>{n}</button>)}<button type="button" aria-pressed={!SERVERS.some(([, h]) => h === s.host)} onClick={() => set({ host: "" })}>Başqa</button></div>
-        <div className="pn-two"><Field label="SMTP server" placeholder="mail.sayt.az" value={s.host} onChange={(host) => set({ host })} /><Field label="Port" type="number" hint="Adətən 587, bəzən 465" value={String(s.port)} onChange={(v) => set({ port: Number(v) })} /></div>
+        <div className="pn-tabs">{SERVERS.map(([n, host, port]) => <button key={n} type="button" aria-pressed={s.host === host} onClick={() => set({ host, port })}>{n}</button>)}<button type="button" aria-pressed={!preset} onClick={() => set({ host: "" })}>Başqa</button></div>
+        {!preset && <div className="pn-two"><Field label="SMTP server" placeholder="mail.sayt.az" value={s.host} onChange={(host) => set({ host })} /><Field label="Port" type="number" hint="Adətən 587, bəzən 465" value={String(s.port)} onChange={(v) => set({ port: Number(v) })} /></div>}
       </Box>
       <Box title="2. Göndərən hesab" text={s.host === "smtp.gmail.com" ? "Gmail adi şifrəni qəbul etmir. Google hesabında 2 addımlı girişi açın və “App password” yaradın, onu bura yazın." : undefined}>
         <div className="pn-two">
-          <Field label="İstifadəçi (e-poçt)" value={s.user} onChange={(user) => set({ user, from_email: !s.from_email || s.from_email === s.user ? user : s.from_email })} />
+          <Field label="İstifadəçi (e-poçt)" value={s.user} onChange={(user) => set({ user, from_email: !s.from_email || s.from_email === s.user ? user : s.from_email, notify_email: !s.notify_email || s.notify_email === s.user ? user : s.notify_email })} />
           <Field label="Şifrə" type="password" auto="new-password" placeholder={s.hasPassword ? "Saxlanılıb" : ""} hint={s.hasPassword ? "Dəyişmirsinizsə, boş saxlayın" : undefined} value={s.password ?? ""} onChange={(password) => set({ password })} />
           <Field label="Göndərənin adı" value={s.from_name} placeholder="inclo School" onChange={(from_name) => set({ from_name })} />
           <Field label="Göndərən ünvan" value={s.from_email} onChange={(from_email) => set({ from_email })} />
@@ -102,12 +121,13 @@ export function Mail() {
       <Box title="3. Məktublar kimə gəlsin">
         <Field label="Bildiriş ünvanı" hint="Bir neçə ünvanı vergüllə ayırın" value={s.notify_email} onChange={(notify_email) => set({ notify_email })} />
         <Switch label="Bildirişlər işləsin" on={s.enabled} onChange={(enabled) => set({ enabled })} />
+        {s.host && (!s.enabled || !s.notify_email) && <p className="pn-warn"><Icon name="warning" />{s.enabled ? "Bildiriş ünvanı boşdur, yeni müraciətlər sizə göndərilməyəcək." : "Bildirişlər sönülüdür, yeni müraciətlər yalnız paneldə görünəcək."}</p>}
         <Switch label="İanə edənə kod və bank rekvizitləri göndərilsin" hint="IBAN “Əlaqə və logo” bölməsində yazılmış olmalıdır." on={s.donorReply} onChange={(donorReply) => set({ donorReply })} />
       </Box>
       <Box title="4. Yoxlayın" text={s !== saved ? "Əvvəlcə ayarları yadda saxlayın." : undefined}>
         <div className="pn-test"><Field label="Sınaq məktubu hara getsin" value={to} onChange={setTo} />
-          <button type="button" className="btn btn-line" disabled={busy || s !== saved} onClick={async () => { setBusy(true); try { await api("panel/smtp/test", "POST", { to }); notify("Sınaq məktubu göndərildi"); } catch (e) { notify(`Göndərilmədi: ${(e as Error).message}`, true); } setBusy(false); load(); }}>{busy ? "Göndərilir…" : "Sınaq göndər"}</button></div>
-        {log.length > 0 && <ul className="pn-log">{log.map((l) => <li key={l.id} className={l.error ? "bad" : ""}><Icon name={l.error ? "x" : "check"} /><span><b>{l.subject}</b><small>{l.recipient}, {when(l.ts)}{l.error && ` — ${l.error}`}</small></span></li>)}</ul>}
+          <button type="button" className="btn btn-line" disabled={busy || s !== saved} onClick={async () => { setBusy(true); try { await api("panel/smtp/test", "POST", { to }); notify("Sınaq məktubu göndərildi"); } catch (e) { notify(`Göndərilmədi. ${smtpHelp((e as Error).message)}`, true); } setBusy(false); load(); }}>{busy ? "Göndərilir…" : "Sınaq göndər"}</button></div>
+        {log.length > 0 && <ul className="pn-log">{log.map((l) => <li key={l.id} className={l.error ? "bad" : ""}><Icon name={l.error ? "x" : "check"} /><span><b>{l.subject}</b><small>{l.recipient}, {when(l.ts)}</small>{l.error && <small title={l.error}>{smtpHelp(l.error)}</small>}</span></li>)}</ul>}
       </Box>
       <SaveBar dirty={s !== saved} onCancel={() => setS(saved)} onSave={async () => { try { await api("panel/smtp", "PUT", s); notify("E-poçt ayarları saxlandı"); await load(); } catch (e) { notify((e as Error).message, true); } }} />
     </>
@@ -180,7 +200,7 @@ export function Account({ onRestore }: { onRestore: (c: Content, at: string) => 
       <Box title="Şifrə"><PasswordForm onDone={() => notify("Şifrə dəyişdi. Digər cihazlardakı girişlər bağlandı.")} /></Box>
       <Backup onRestore={(c, at) => { onRestore(c, at); load(); }} />
       <Box title="Əvvəlki versiyalar" text="Səhv dəyişiklik etmisinizsə, məzmunu geri qaytarın. Yazılara və müraciətlərə toxunmur.">
-        {versions.length ? <ul className="pn-rows">{versions.map((v) => <li key={v.id}><b>{when(v.saved_at)}</b><button type="button" className="pn-link" onClick={async () => { try { const r = await api<{ content: Content; updatedAt: string }>(`panel/history/${v.id}`, "POST"); onRestore(r.content, r.updatedAt); notify("Məzmun geri qaytarıldı"); load(); } catch (e) { notify((e as Error).message, true); } }}><Icon name="clock-counter-clockwise" />Bu versiyaya qayıt</button></li>)}</ul> : <p className="pn-note">İkinci dəfə yadda saxlayandan sonra burada görünəcək.</p>}
+        {versions.length ? <ul className="pn-rows">{versions.map((v) => <li key={v.id}><b>{when(v.saved_at)}</b><Remove icon="clock-counter-clockwise" label="Bu versiyaya qayıt" yes="Bəli, qayıt" no="Ləğv et" onYes={async () => { try { const r = await api<{ content: Content; updatedAt: string }>(`panel/history/${v.id}`, "POST"); onRestore(r.content, r.updatedAt); notify("Məzmun geri qaytarıldı"); load(); } catch (e) { notify((e as Error).message, true); } }} /></li>)}</ul> : <p className="pn-note">İkinci dəfə yadda saxlayandan sonra burada görünəcək.</p>}
       </Box>
     </>
   );
@@ -256,7 +276,7 @@ export function Admins() {
         {admins.map((a) => (
           <li key={a.id}>
             <span><b>{a.name}</b>{(a.me || a.owner) && <em>{a.me ? "Siz" : "Əsas admin"}</em>}<small>{a.username}, {a.email}</small><small>{a.waiting ? "Hələ öz şifrəsini təyin etməyib" : a.last_login ? `Son giriş: ${when(a.last_login)}` : "Hələ daxil olmayıb"}</small></span>
-            {!a.me && !a.owner && <div><button type="button" className="pn-link" onClick={() => run(`panel/admins/${a.id}/password`, "POST")}>Yeni şifrə ver</button><Remove onYes={() => run(`panel/admins/${a.id}`, "DELETE")} /></div>}
+            {!a.me && !a.owner && <div><Remove icon="gear" label="Yeni şifrə ver" yes="Bəli, köhnə şifrə ləğv olunsun" no="Ləğv et" onYes={() => run(`panel/admins/${a.id}/password`, "POST")} /><Remove onYes={() => run(`panel/admins/${a.id}`, "DELETE")} /></div>}
           </li>
         ))}
       </ul>

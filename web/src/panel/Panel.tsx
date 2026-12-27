@@ -5,7 +5,7 @@ import { Cutout } from "@/components/Cutout";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/icons/names";
 import { Editor } from "./Editor";
-import { Field } from "./fields";
+import { Field, mayLeave } from "./fields";
 import { Inbox } from "./Inbox";
 import { Lists } from "./Lists";
 import { Posts } from "./Posts";
@@ -47,7 +47,7 @@ export function Panel() {
     return () => window.removeEventListener("panel-login", out);
   }, [enter]);
 
-  const go = useCallback((id: string) => { setSection(id); setMenu(false); window.scrollTo(0, 0); }, []);
+  const go = useCallback((id: string) => { if (!mayLeave()) return; setToast(null); setSection(id); setMenu(false); window.scrollTo(0, 0); }, []);
   const save = useCallback<Store["save"]>(async (content, note = "Yadda saxlandı, saytda görünür") => {
     try {
       const r = await api<{ content: Content; updatedAt: string }>("inclo/content", "PUT", { content, base: data!.base });
@@ -74,7 +74,7 @@ export function Panel() {
         <nav id="pn-nav" className="pn-nav" aria-label="Panel">
           <p className="pn-logo"><i className="brand-i" aria-hidden="true" />nclo School</p>
           {SECTIONS.map(([id, name, icon]) => <button key={id} type="button" aria-current={id === section ? "page" : undefined} onClick={() => go(id)}><Icon name={icon} />{name}{id === "inbox" && fresh > 0 && <em>{fresh}</em>}</button>)}
-          <div><a href="/" target="_blank" rel="noopener"><Icon name="eye" />Saytı aç</a><button type="button" onClick={() => { api("panel/logout", "POST").catch(() => {}); setState("login"); }}><Icon name="sign-out" />Çıxış</button></div>
+          <div><a href="/" target="_blank" rel="noopener"><Icon name="eye" />Saytı aç</a><button type="button" onClick={() => { if (!mayLeave()) return; api("panel/logout", "POST").catch(() => {}); setState("login"); }}><Icon name="sign-out" />Çıxış</button></div>
         </nav>
         <main className={section === "editor" ? "pn-main wide" : "pn-main"}>
           {section === "inbox" && <Inbox onCount={setFresh} />}
@@ -88,7 +88,7 @@ export function Panel() {
           {section === "admins" && <Admins />}
           {section === "account" && <Account onRestore={(content, base) => setData({ content, base })} />}
         </main>
-        {toast && <p className={toast.bad ? "pn-toast bad" : "pn-toast"} role={toast.bad ? "alert" : "status"}><Icon name={toast.bad ? "warning" : "check"} />{toast.text}</p>}
+        {toast && <p className={toast.bad ? "pn-toast bad" : "pn-toast"} role={toast.bad ? "alert" : "status"} onClick={() => setToast(null)}><Icon name={toast.bad ? "warning" : "check"} />{toast.text}</p>}
       </div>
     </StoreCtx>
   );
