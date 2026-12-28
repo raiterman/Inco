@@ -8,7 +8,7 @@ import { Brand } from "./brand";
 import { Colors } from "./Colors";
 import { Icons } from "./Icons";
 import { Inbox } from "./Inbox";
-import { ListEditor, ServicePages } from "./Lists";
+import { Blocks, ListEditor, ServicePages } from "./Lists";
 import { detailOf, idOf, known } from "./nav";
 import { Overview } from "./Overview";
 import { Posts } from "./Posts";
@@ -104,6 +104,7 @@ export function Panel() {
         {id === "editor" && <Editor start={detail} />}
         {id === "posts" && <Posts />}
         {id === "texts" && <Texts start={detail} />}
+        {id === "blocks" && <Blocks />}
         {id === "services" && <ServicePages detail={detail} />}
         {BLOCKS[id] && <ListEditor id={id} />}
         {(id === "contact" || id === "donate") && <Contact key={`${id}${data!.base}`} show={id} />}

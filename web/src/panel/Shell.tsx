@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { textKeys } from "./Texts";
 import { PAGES } from "./Editor";
-import { Brand, SITE } from "./brand";
-import { ALL, entry, GROUPS, idOf, pathOf } from "./nav";
+import { SITE } from "./brand";
+import { ALL, entry, idOf, pathOf } from "./nav";
+import { Sidebar } from "./Sidebar";
 import { textOf, useStore } from "./store";
 
 export const ACCENTS = [["Tünd göy", "#10355c"], ["Bənövşəyi", "#6d28d9"], ["Yaşıl", "#11694a"], ["Qırmızı", "#a51f39"], ["Narıncı", "#a34a0b"], ["Qara", "#111827"]] as const;
@@ -51,10 +52,8 @@ export function Frame({ place, tabs, fresh, go, close, leave, accent, setAccent,
   const id = idOf(place);
   const [menu, setMenu] = useState(false);
   const [small, setSmall] = useState(false);
-  const [find, setFind] = useState("");
   const [popup, setPopup] = useState<"find" | "guide" | null>(null);
   const [theme, setTheme] = useState(false);
-  const [shut, setShut] = useState<Record<string, boolean>>({});
   const bar = useRef<HTMLDivElement>(null);
   const at = (to: string) => { setPopup(null); setMenu(false); go(to); };
 
@@ -70,43 +69,16 @@ export function Frame({ place, tabs, fresh, go, close, leave, accent, setAccent,
   // The site editor takes the whole window and has its own bar.
   if (id === "editor") return <div className="pn pn-full" style={{ "--pa": accent } as React.CSSProperties}>{children}</div>;
 
-  const q = low(find.trim());
-  const fits = (x: string) => !q || low(entry(x).name).includes(q);
-  const link = (x: string) => {
-    const e = entry(x);
-    return <button key={x} type="button" title={small ? e.name : undefined} aria-current={x === id ? "page" : undefined} onClick={() => at(x)}><Icon name={e.icon} /><span>{e.name}</span>{x === "applications" && fresh > 0 && <em>{fresh}</em>}</button>;
-  };
   return (
-    <div className={`pn${menu ? " menu-open" : ""}${small ? " small" : ""}`} style={{ "--pa": accent } as React.CSSProperties}>
-      <aside id="pn-nav" className="pn-nav">
-        <div className="pn-logo"><Brand /><button type="button" className="pn-fold" aria-label={small ? "Menyunu genişləndir" : "Menyunu yığ"} onClick={() => shrink(!small)}><Icon name={small ? "caret-right" : "caret-left"} /></button><button type="button" className="pn-shut" aria-label="Menyunu bağla" onClick={() => setMenu(false)}><Icon name="x" /></button></div>
-        <label className="pn-search"><Icon name="magnifying-glass" /><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Menyuda axtar…" aria-label="Menyuda axtar" /></label>
-        <nav aria-label="Panel">
-          {GROUPS.map((g) => {
-            const items = g.items.map((x) => {
-              if (typeof x === "string") return fits(x) ? link(x) : null;
-              const inside = x.items.filter((i) => fits(i) || low(x.name).includes(q));
-              if (!inside.length) return null;
-              const open = Boolean(q) || !(shut[x.name] ?? !x.items.includes(id));
-              return (
-                <div key={x.name} className="pn-folder">
-                  <button type="button" title={small ? x.name : undefined} aria-expanded={open && !small} onClick={() => { if (small) shrink(false); setShut((now) => ({ ...now, [x.name]: small ? false : open })); }}><Icon name={x.icon} /><span>{x.name}</span><Icon name="caret-down" /></button>
-                  {open && !small && <div>{inside.map(link)}</div>}
-                </div>
-              );
-            }).filter(Boolean);
-            return items.length ? <section key={g.name}><h2>{g.name}</h2>{items}</section> : null;
-          })}
-        </nav>
-        <footer><a href="/" target="_blank" rel="noopener" title="Saytı aç"><Icon name="eye" /><span>Saytı aç</span></a><button type="button" title="Çıxış" onClick={leave}><Icon name="sign-out" /><span>Çıxış</span></button></footer>
-      </aside>
+    <div className="pn" style={{ "--pa": accent } as React.CSSProperties}>
+      <Sidebar id={id} fresh={fresh} small={small} onSmall={shrink} open={menu} onClose={() => setMenu(false)} go={(to) => { setPopup(null); go(to); }} leave={leave} />
       <div className="pn-body">
         <div ref={bar} className="pn-open" role="group" aria-label="Açıq bölmələr">
           {tabs.map((t) => { const e = entry(t); return <span key={t} aria-current={t === id ? "true" : undefined}><button type="button" onClick={() => { if (t !== id) at(t); }}><Icon name={e.icon} />{e.name}</button>{t !== "overview" && <button type="button" className="pn-close" aria-label={`${e.name}: bağla`} onClick={() => close(t)}><Icon name="x" /></button>}</span>; })}
         </div>
         <header className="pn-bar">
           <button type="button" className="pn-burger" aria-label="Menyu" aria-expanded={menu} aria-controls="pn-nav" onClick={() => setMenu(true)}><Icon name="list" /></button>
-          <p className="pn-path"><span>{SITE}</span><i>/</i><span>{pathOf(id)}</span><i>/</i><b>{entry(id).name}</b></p>
+          <p className="pn-path"><span>{SITE}</span><i>/</i>{pathOf(id) && <><span>{pathOf(id)}</span><i>/</i></>}<b>{entry(id).name}</b></p>
           <button type="button" className="pn-act" onClick={() => setPopup("guide")}><Icon name="compass" /><span>Bələdçi</span></button>
           <div className="pn-theme"><button type="button" className="pn-act" aria-expanded={theme} onClick={() => setTheme(!theme)}><Icon name="palette" /><span>Tema</span><i style={{ background: accent }} /></button>
             {theme && <div role="group" aria-label="Panelin rəngi">{ACCENTS.map(([n, c]) => <button key={c} type="button" aria-pressed={c === accent} onClick={() => { setAccent(c); setTheme(false); }}><i style={{ background: c }} />{n}</button>)}</div>}</div>
@@ -115,7 +87,6 @@ export function Frame({ place, tabs, fresh, go, close, leave, accent, setAccent,
         </header>
         <main key={place} className="pn-main"><div>{children}</div></main>
       </div>
-      <button type="button" className="pn-veil" aria-label="Menyunu bağla" tabIndex={-1} onClick={() => setMenu(false)} />
       <Popup open={popup === "find"} onClose={() => setPopup(null)} label="Axtarış"><Palette onGo={at} /></Popup>
       <Popup open={popup === "guide"} onClose={() => setPopup(null)} label="Bələdçi">
         <div className="pn-guide"><h2>Bələdçi</h2>{GUIDE.map(([t, p, to]) => <button key={t} type="button" onClick={() => at(to)}><span><b>{t}</b><small>{p}</small></span><Icon name="arrow-right" /></button>)}<button type="button" className="btn btn-line" onClick={() => setPopup(null)}>Bağla</button></div>

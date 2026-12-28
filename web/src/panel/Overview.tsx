@@ -27,7 +27,7 @@ export function Overview({ onCount }: { onCount: (n: number) => void }) {
       .then(([a, i, p, m]) => { setD({ applications: a.applications, donations: i.donations, posts: p.posts, mail: m.smtp.enabled }); onCount(a.applications.filter((f) => f.status === "Yeni").length); })
       .catch((e) => notify(e.message, true));
   }, [notify, onCount]);
-  if (!d) return <Title text="Yüklənir…">Canlı icmal</Title>;
+  if (!d) return <Title text="Yüklənir…">Ana səhifə</Title>;
   const fresh = (f: Form[]) => f.filter((x) => x.status === "Yeni").length;
   const todo = missing(content, d.mail);
   const cards: [string, number, string, string][] = [
@@ -36,7 +36,7 @@ export function Overview({ onCount }: { onCount: (n: number) => void }) {
   ];
   return (
     <>
-      <Title text="Saytın bugünkü vəziyyəti.">Canlı icmal</Title>
+      <Title text="Saytın bugünkü vəziyyəti.">Ana səhifə</Title>
       <div className="pn-cards">{cards.map(([name, n, note, to]) => <button key={name} type="button" onClick={() => go(to)}><span>{name}</span><b>{n}</b><small>{note}</small></button>)}</div>
       {todo.length > 0 && <Box title="Saytda çatışan məlumat"><ul className="pn-todo">{todo.map(([t, to]) => <li key={t}><button type="button" onClick={() => go(to)}><Icon name="warning" />{t}<Icon name="arrow-right" /></button></li>)}</ul></Box>}
       <Box title="Son müraciətlər">

@@ -11,6 +11,7 @@ import { iconOr } from "@/lib/iconChoices";
 import type { PhotoFiles } from "@/lib/slots";
 import { AddPhotos, Field, IconPicker, mayLeave, Picture, Remove, SaveBar, Switch, Tabs, Title, Tri } from "./fields";
 import { PAGES } from "./Editor";
+import { PAGE_LISTS } from "./nav";
 import { textOf, useStore, withText, type Content, type Lang3 } from "./store";
 
 type Cell = string | { key: string; shown: Lang3; value: Lang3 };
@@ -134,6 +135,17 @@ export function ListEditor({ id, bare }: { id: string; bare?: boolean }) {
       </ol>
       {!photos && <button type="button" className="btn btn-line" disabled={full} onClick={() => change([...items, item(content, id, {}, items.length)])}><Icon name="plus" />{list.add}</button>}
       <SaveBar dirty={dirty} onCancel={() => { setItems(open(content, id, files)); setDirty(false); }} onSave={async () => { if (await save(close(content, id, items))) setDirty(false); }} />
+    </>
+  );
+}
+
+/** All the lists that make up the pages, with where each one is seen. */
+export function Blocks() {
+  const { go } = useStore();
+  return (
+    <>
+      <Title text="Səhifələrdəki siyahılar: əlavə edin, silin, sırasını dəyişin.">Səhifə blokları</Title>
+      <ul className="pn-rows">{PAGE_LISTS.map((id) => <li key={id}><button type="button" onClick={() => go(id)}><b>{BLOCKS[id].name}</b><small>{BLOCKS[id].text}</small></button><Icon name="caret-right" /></li>)}</ul>
     </>
   );
 }
