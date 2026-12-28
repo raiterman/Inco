@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { Editor } from "./Editor";
 import { Field, mayLeave } from "./fields";
 import { Brand } from "./brand";
+import { Colors } from "./Colors";
 import { Icons } from "./Icons";
 import { Inbox } from "./Inbox";
 import { ListEditor, ServicePages } from "./Lists";
@@ -105,8 +106,9 @@ export function Panel() {
         {id === "texts" && <Texts start={detail} />}
         {id === "services" && <ServicePages detail={detail} />}
         {BLOCKS[id] && <ListEditor id={id} />}
-        {(id === "contact" || id === "donate" || id === "form") && <Contact key={`${id}${data!.base}`} show={id} />}
+        {(id === "contact" || id === "donate") && <Contact key={`${id}${data!.base}`} show={id} />}
         {id === "icons" && <Icons key={data!.base} />}
+        {id === "colors" && <Colors key={data!.base} />}
         {id === "seo" && <Seo />}
         {id === "mail" && <Mail />}
         {id === "admins" && <Admins />}
@@ -125,7 +127,7 @@ function Login({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <h1>İdarəetmə paneli</h1>
+      <h1>Panelə giriş</h1>
       <form className="pn-stack" onSubmit={async (e) => {
         e.preventDefault(); setBusy(true); setError("");
         try { await api("panel/login", "POST", { username, password }); onDone(); } catch (x) { setError((x as Error).message); }

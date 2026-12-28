@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Cutout } from "@/components/Cutout";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/icons/names";
@@ -134,13 +135,15 @@ export function SaveBar({ dirty, onSave, onCancel }: { dirty: boolean; onSave: (
     return () => { unsaved.delete(mark); window.removeEventListener("beforeunload", stay); };
   }, [dirty]);
   if (!dirty) return null;
-  return (
+  const bar = (
     <div className="pn-save" role="region" aria-label="Yadda saxlanmamış dəyişiklik">
       <p>Dəyişiklik hələ saytda deyil</p>
       <button type="button" className="btn btn-line btn-sm" onClick={onCancel}>Ləğv et</button>
       <button type="button" className="btn btn-main btn-sm" disabled={busy} onClick={async () => { setBusy(true); await onSave(); setBusy(false); }}>{busy ? "Saxlanır…" : "Yadda saxla"}</button>
     </div>
   );
+  const top = document.getElementById("pn-save-slot");
+  return top ? createPortal(bar, top) : bar;
 }
 
 export const Title = ({ children, text }: { children: ReactNode; text?: string }) => <header className="pn-title"><h1>{children}</h1>{text && <p>{text}</p>}</header>;

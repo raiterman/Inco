@@ -1,4 +1,5 @@
 import "server-only";
+import { rowsOf } from "./blocks";
 import { cache } from "react";
 import { joinStrings } from "@/i18n/joined";
 import { hasIban, waDigits } from "./contact";
@@ -27,6 +28,7 @@ interface RawCms {
   donations?: Record<string, { amount?: number; hidden?: boolean; qtys?: string }>;
   form?: { hide?: string[] };
   icons?: Record<string, string>;
+  colors?: Record<string, string>;
   donate?: { amounts?: string };
   blocks?: Record<string, Record<string, string>[]>;
   share?: { image?: string; icon?: string };
@@ -35,7 +37,7 @@ interface RawCms {
 
 export interface Cms extends Omit<RawCms, "contact" | "social" | "bank"> {
   contact: { phone?: string; tel?: string; whatsapp?: string; email?: string; address?: string; hours: string; map?: string };
-  social: { name: string; url: string }[];
+  social: { name: string; url: string; icon: string }[];
   bank?: { title: string; lines: string[] };
 }
 
@@ -82,9 +84,9 @@ function clean(raw: RawCms): Cms {
       hours: c.hours || "B.e.–Şənbə, 09:00–18:00",
       map: httpsUrl(c.mapEmbedUrl, (u) => /(^|\.)google\.[a-z.]+$|(^|\.)openstreetmap\.org$/.test(u.hostname)),
     },
-    social: ["Instagram", "Facebook", "YouTube", "TikTok", "Telegram", "LinkedIn"].flatMap((name) => {
-      const url = httpsUrl(raw.social?.[name.toLowerCase()], (u) => u.pathname.length > 1);
-      return url ? [{ name, url }] : [];
+    social: rowsOf(raw as Parameters<typeof rowsOf>[0], "socials").flatMap((r) => {
+      const url = httpsUrl(String(r.url ?? ""), (u) => u.pathname.length > 1 || u.search.length > 1);
+      return url ? [{ name: String(r.name || new URL(url).hostname), url, icon: String(r.icon ?? "") }] : [];
     }),
     bank: bankLines.some(hasIban) ? { title: raw.bank?.title || "Bank rekvizitləri", lines: bankLines } : undefined,
     team: raw.team?.map((m) => ({ ...m, name: real(m.name) ?? "" })),

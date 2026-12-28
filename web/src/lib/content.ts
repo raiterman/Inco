@@ -1,5 +1,4 @@
 import site from "@/content/site.json";
-import type { IconSlot } from "./iconChoices";
 import type { SlotName } from "./slots";
 
 export type Pair = [title: string, text: string];
@@ -100,13 +99,6 @@ export const LEADERS = ["Mərkəzin təsisçisi", "Klinik rəhbər"];
 
 export const POST_TYPES: Record<string, string> = { event: "Tədbir", notice: "Elan", blog: "Bloq", parent: "Valideynlər üçün" };
 export const PARENT_TOPICS = ["Diaqnozdan sonra", "Evdə", "Davranış", "Ünsiyyət", "Valideyn özü"];
-
-export const ABOUT_LINKS: { href: string; label: string; icon: IconSlot }[] = [
-  { href: "/haqqimizda", label: "Biz kimik", icon: "about" },
-  { href: "/mekan", label: "Məkanımız", icon: "rooms" },
-  { href: "/qalereya", label: "Qalereya", icon: "gallery" },
-  { href: "/reyler", label: "Valideyn rəyləri", icon: "reviews" },
-];
 
 export const PAGE_META: Record<string, { title: string; description: string }> = {
   haqqimizda: { title: "Haqqımızda", description: "Biz kimik, komandamız və dəyərlərimiz." },

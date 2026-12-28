@@ -6,6 +6,7 @@ import { Shell } from "@/components/Shell";
 import { SiteProvider } from "@/components/SiteProvider";
 import { LangProvider } from "@/i18n/LangProvider";
 import { getCms } from "@/lib/cms";
+import { colorCss } from "@/lib/colors";
 import { SITE_URL } from "@/lib/meta";
 import { readPhotoFiles } from "@/lib/photos";
 import { SLOTS, type SlotName } from "@/lib/slots";
@@ -27,9 +28,11 @@ const HOLD = `try{var l=localStorage.getItem("inclo_lang");if(l==="ru"||l==="en"
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const [cms, photos] = await Promise.all([getCms(), readPhotoFiles()]);
   for (const name of Object.keys(SLOTS) as SlotName[]) if (cms.images?.[name]) photos.real[name] = photos.files[name] = cms.images[name];
+  const colors = colorCss(cms.colors);
   return (
     <html lang="az" className={`${nunito.variable} ${iconBold.variable} ${iconFill.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
+        {colors && <style>{colors}</style>}
         <script dangerouslySetInnerHTML={{ __html: HOLD }} />
         <LangProvider strings={cms.strings}>
           <SiteProvider value={{ cms, ...photos }}>

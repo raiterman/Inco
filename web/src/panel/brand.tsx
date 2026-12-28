@@ -1,5 +1,6 @@
-/** SysAdmin: the panel's own name and mark. SITE is the only line that names the website it runs on. */
+/** SysAdmin: the panel's own name and mark. SITE is the website it runs on. */
 export const PANEL = "SysAdmin";
+export const VERSION = "4.0.0 LTS";
 export const SITE = "inclo School";
 
 /** Two switches, one on and one off, which together read as an S. */
@@ -12,4 +13,4 @@ export function Mark() {
     </svg>
   );
 }
-export const Brand = () => <><Mark /><span className="pn-name"><b>{PANEL}</b><small>{SITE}</small></span></>;
+export const Brand = () => <><Mark /><span className="pn-name"><b>{PANEL}</b><small>{VERSION}</small></span></>;

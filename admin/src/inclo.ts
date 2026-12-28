@@ -435,7 +435,7 @@ export function registerIncloRoutes(app: Express, rootDir: string, requireAuth: 
         phone,
         String(b.childAge || '').slice(0, 20),
         String(b.interest || '').slice(0, 120),
-        String(b.message || '').slice(0, 2000),
+        String(b.message || '').slice(0, 8000),
         String(b.source || '').slice(0, 60),
         ['az', 'ru', 'en'].includes(b.lang) ? b.lang : 'az',
         now

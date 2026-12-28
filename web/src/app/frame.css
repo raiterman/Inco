@@ -3,7 +3,7 @@
 .topline{background:var(--violet-soft);font-size:15px;font-weight:700}
 .topline .wrap{display:flex;align-items:center;gap:32px;height:42px}
 .topline p{display:flex;align-items:center;gap:9px;margin-right:auto;color:var(--ink-soft)}
-.topline a{display:flex;align-items:center;gap:8px;height:100%}
+.topline-links{display:flex;gap:32px;height:100%}.topline a{display:flex;align-items:center;gap:8px;height:100%}
 .topline a:hover,.topline a[aria-current=page]{color:var(--violet)}
 .topline .ic{font-size:18px;color:var(--violet)}
 .topline a .ic{color:#e0457f}

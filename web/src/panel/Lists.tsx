@@ -4,11 +4,13 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { useSite } from "@/components/SiteProvider";
 import { BLOCKS, isFirst, lookOf, rowsOf, type BlockRow } from "@/lib/blocks";
+import { linkUrl } from "@/lib/contact";
 import { METHODS, SERVICES } from "@/lib/content";
 import { sampleSlot } from "@/lib/gallery";
 import { iconOr } from "@/lib/iconChoices";
 import type { PhotoFiles } from "@/lib/slots";
 import { AddPhotos, Field, IconPicker, mayLeave, Picture, Remove, SaveBar, Switch, Tabs, Title, Tri } from "./fields";
+import { PAGES } from "./Editor";
 import { textOf, useStore, withText, type Content, type Lang3 } from "./store";
 
 type Cell = string | { key: string; shown: Lang3; value: Lang3 };
@@ -19,7 +21,7 @@ const PHOTOS = ["rooms", "gallery"];
 const ALL_TOPICS = [...SERVICES, ...METHODS];
 
 function open(c: Content, id: string, files: PhotoFiles): Item[] {
-  const rows = id === "gallery" && c.gallery ? (c.gallery as BlockRow[]) : rowsOf(c, id);
+  const rows = rowsOf(c, id);
   return rows.map((row, i) => {
     const slot = PHOTOS.includes(id) && !row.image ? sampleSlot(String(row.title ?? row.caption ?? "")) : undefined;
     return item(c, id, { ...row, ...(slot && { image: files[slot] }) }, i);
@@ -30,22 +32,29 @@ function item(c: Content, id: string, row: BlockRow, i = 0): Item {
     const v = String(row[f] ?? "");
     if (kind === "id") return [f, v || `p${Date.now().toString(36)}`];
     if (kind === "look") return [f, String(lookOf(row[f], i))];
-    if (kind !== "tri" && kind !== "long") return [f, v];
-    const shown = v ? textOf(c, v) : { az: "", ru: "", en: "" };
+    if (!["tri", "long", "lines"].includes(kind)) return [f, v];
+    const shown = !v ? { az: "", ru: "", en: "" } : kind === "lines" ? linesOf(c, v) : textOf(c, v);
     return [f, { key: v, shown, value: shown }];
   }));
   return { id: nextId++, cells };
 }
 
+/** A list of choices starts from the translation of each line. */
+function linesOf(c: Content, v: string): Lang3 {
+  const whole = textOf(c, v);
+  const each = (l: "ru" | "en") => (whole[l] && whole[l] !== whole.az ? whole[l] : v.split("\n").map((x) => textOf(c, x)[l]).join("\n"));
+  return { az: whole.az, ru: each("ru"), en: each("en") };
+}
+
 function close(c: Content, id: string, items: Item[]): Content {
   let next = c;
   const rows = items.map(({ cells }) => Object.fromEntries(Object.entries(cells).map(([f, cell]) => {
-    if (typeof cell === "string") return [f, cell.trim()];
+    if (typeof cell === "string") return [f, BLOCKS[id].fields[f][1] === "link" ? linkUrl(cell) : cell.trim()];
     const az = cell.value.az.trim();
     const key = az === cell.shown.az ? cell.key : az;
     if (key && cell.value !== cell.shown) next = withText(next, key, { ...cell.value, az });
     return [f, key];
-  }))).filter((r) => Object.entries(r).some(([f, v]) => v && !["icon", "look", "id"].includes(f)));
+  }))).filter((r) => Object.entries(r).some(([f, v]) => v && !["icon", "look", "id", "kind", "href"].includes(f)));
   return isFirst(id) ? { ...next, [id]: rows } : { ...next, blocks: { ...next.blocks, [id]: rows } };
 }
 
@@ -64,6 +73,19 @@ function Looks({ label, looks, value, onChange }: { label: string; looks: [strin
     <div className="pn-field"><b>{label}</b><div className="pn-looks" role="group" aria-label={label}>
       {looks.map(([name, figure], i) => <button key={name} type="button" aria-pressed={value === String(i)} onClick={() => onChange(String(i))}><img src={images?.[figure] || `/images/figures/${figure}.webp`} alt="" />{name}</button>)}
     </div></div>
+  );
+}
+
+function PageLink({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const page = PAGES.some(([p]) => p === value);
+  const [other, setOther] = useState(Boolean(value) && !page);
+  return (
+    <div className="pn-field"><label><b>{label}</b>
+      <select value={other ? "other" : value} onChange={(e) => { const v = e.target.value; setOther(v === "other"); onChange(v === "other" ? "" : v); }}>
+        {!value && !other && <option value="">Səhifə seçin</option>}{PAGES.map(([p, name]) => <option key={p} value={p}>{name}</option>)}<option value="other">Başqa link…</option>
+      </select></label>
+      {other && <input value={value} placeholder="https://…" aria-label={`${label}: link`} onChange={(e) => onChange(e.target.value)} onBlur={() => { if (value && !/^(\/|https?:|tel:|mailto:)/i.test(value)) onChange(linkUrl(value)); }} />}
+    </div>
   );
 }
 
@@ -94,12 +116,16 @@ export function ListEditor({ id, bare }: { id: string; bare?: boolean }) {
             </div>
             {Object.entries(list.fields).map(([f, [label, kind]]) => {
               const cell = it.cells[f];
-              if (typeof cell !== "string") return <Tri key={f} label={label} long={kind === "long"} value={cell.value} onChange={(value) => set(n, f, { ...cell, value })} />;
+              const when = list.when?.[f];
+              if (when && String(it.cells[when[0]] ?? "") !== when[1]) return null;
+              if (typeof cell !== "string") return <Tri key={f} label={label} long={kind === "long" || kind === "lines"} value={cell.value} onChange={(value) => set(n, f, { ...cell, value })} />;
               if (kind === "image") return <Picture key={f} label={label} fixed={photos} empty={PHOTOS.includes(id) ? "Saytda nümunə foto görünür" : undefined} value={cell} onChange={(v) => set(n, f, v)} />;
               if (kind === "id") return null;
               if (kind === "look") return <Looks key={f} label={label} looks={list.looks!} value={cell} onChange={(v) => set(n, f, v)} />;
               if (kind === "icon") return <IconPicker key={f} label={label} value={iconOr(cell, "star")} onChange={(v) => set(n, f, v)} />;
               if (kind === "flag") return <Switch key={f} label={label} on={Boolean(cell)} onChange={(on) => set(n, f, on ? "1" : "")} />;
+              if (kind === "choice") return <label key={f} className="pn-field"><b>{label}</b><select value={cell || list.choices![0][0]} onChange={(e) => set(n, f, e.target.value)}>{list.choices!.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></label>;
+              if (kind === "page") return <PageLink key={f} label={label} value={cell} onChange={(v) => set(n, f, v)} />;
               if (kind === "topics") return <Topics key={f} label={label} value={cell} onChange={(v) => set(n, f, v)} />;
               return <Field key={f} label={label} value={cell} onChange={(v) => set(n, f, v)} />;
             })}

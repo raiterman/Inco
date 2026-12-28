@@ -4,20 +4,24 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/i18n/LangProvider";
-import { ABOUT_LINKS, METHODS, SERVICES } from "@/lib/content";
+import { iconOr } from "@/lib/iconChoices";
+import { menuTree } from "@/lib/blocks";
+import { METHODS, SERVICES } from "@/lib/content";
 import { Brand } from "./Brand";
 import { Icon } from "./Icon";
 import { LanguagePicker } from "./LanguagePicker";
 import { SiteIcon } from "./SiteIcon";
-import { useSite } from "./SiteProvider";
+import { SmartLink } from "./SmartLink";
+import { useBlock, useSite } from "./SiteProvider";
 
-const ABOUT_PATHS = ABOUT_LINKS.map((a) => a.href);
 const SERVICE_PATHS = ["/xidmetler", "/metodlar", ...[...SERVICES, ...METHODS].map((s) => `/${s.slug}`)];
 
 export function Header() {
   const { tr } = useLang();
   const hours = tr(useSite().cms.contact.hours);
   const path = usePathname();
+  const menu = menuTree(useBlock("menu"));
+  const top = useBlock("menuTop");
   const [open, setOpen] = useState(false);
   const [closed, setClosed] = useState(false);
   const header = useRef<HTMLElement>(null);
@@ -48,7 +52,7 @@ export function Header() {
 
   const here = (paths: string[]) => (paths.includes(path) ? "here" : undefined);
   const link = (href: string, label: string, className = "") => (
-    <Link href={href} className={className} aria-current={path === href ? "page" : undefined}>{tr(label)}</Link>
+    <SmartLink key={`${href}${label}`} href={href} className={className} aria-current={path === href ? "page" : undefined}>{tr(label)}</SmartLink>
   );
 
   return (
@@ -56,40 +60,39 @@ export function Header() {
       <div className="topline">
         <div className="wrap hdr-wrap">
           <p data-list="contact"><SiteIcon slot="hours" />{hours}</p>
-          {link("/elanlar", "Elanlar və bloq")}
-          <Link href="/destek" aria-current={path === "/destek" ? "page" : undefined}><SiteIcon slot="support" />{tr("Dəstək ol")}</Link>
+          <div className="topline-links" data-list="menuTop">{top.map((t, i) => <SmartLink key={i} href={t.href} aria-current={path === t.href ? "page" : undefined}>{t.accent && <SiteIcon slot="support" />}{tr(t.label)}</SmartLink>)}</div>
         </div>
       </div>
       <div className="wrap hdr-wrap hdr-row">
         <Brand />
-        <nav id="nav" className={`nav${open ? " open" : ""}${closed ? " closed" : ""}`} aria-label={tr("Əsas menyu")}>
+        <nav id="nav" data-list="menu" className={`nav${open ? " open" : ""}${closed ? " closed" : ""}`} aria-label={tr("Əsas menyu")}>
           {link("/", "Ana səhifə", "in-menu")}
-          <div className={`dd ${here(ABOUT_PATHS) ?? ""}`}>
-            <Link href="/haqqimizda" aria-current={path === "/haqqimizda" ? "page" : undefined}>{tr("Haqqımızda")}<Icon name="caret-down" /></Link>
-            <div className="mega">
-              {ABOUT_LINKS.map((a) => <Link key={a.href} href={a.href}><SiteIcon slot={a.icon} />{tr(a.label)}</Link>)}
-            </div>
-          </div>
-          {link("/proqramlar", "Proqramlarımız")}
-          <div className={`dd ${here(SERVICE_PATHS) ?? ""}`}>
-            <Link href="/xidmetler" aria-current={path === "/xidmetler" ? "page" : undefined}>{tr("Xidmətlərimiz")}<Icon name="caret-down" /></Link>
-            <div className="mega mega-wide">
-              <div>
-                <p>{tr("Xidmətlərimiz")}</p>
-                {SERVICES.map((s) => <Link key={s.id} href={`/${s.slug}`}>{tr(s.title)}</Link>)}
+          {menu.map((m, i) => {
+            const paths = [...(m.services ? SERVICE_PATHS : []), ...m.subs.map((x) => x.href)];
+            if (!m.services && !m.subs.length) return link(m.href, m.label);
+            return (
+              <div key={i} className={`dd ${here(paths) ?? ""}`}>
+                <SmartLink href={m.href} aria-current={path === m.href ? "page" : undefined}>{tr(m.label)}<Icon name="caret-down" /></SmartLink>
+                <div className={m.services ? "mega mega-wide" : "mega"}>
+                  {m.services && <>
+                    <div>
+                      <p>{tr("Xidmətlərimiz")}</p>
+                      {SERVICES.map((s) => <Link key={s.id} href={`/${s.slug}`}>{tr(s.title)}</Link>)}
+                    </div>
+                    <div>
+                      <p>{tr("Metodlarımız")}</p>
+                      {METHODS.map((x) => <Link key={x.id} href={`/${x.slug}`}>{tr(x.title)}</Link>)}
+                      <Link className="all" href="/metodlar">{tr("Metodlarımız")}<Icon name="arrow-right" /></Link>
+                      <Link className="all" href="/xidmetler">{tr("Bütün xidmətlər")}<Icon name="arrow-right" /></Link>
+                      {m.subs.map((x, j) => <SmartLink key={j} className="all" href={x.href}>{tr(x.label)}<Icon name="arrow-right" /></SmartLink>)}
+                    </div>
+                  </>}
+                  {!m.services && m.subs.map((x, j) => <SmartLink key={j} href={x.href}><Icon name={iconOr(x.icon, "star")} />{tr(x.label)}</SmartLink>)}
+                </div>
               </div>
-              <div>
-                <p>{tr("Metodlarımız")}</p>
-                {METHODS.map((m) => <Link key={m.id} href={`/${m.slug}`}>{tr(m.title)}</Link>)}
-                <Link className="all" href="/metodlar">{tr("Metodlarımız")}<Icon name="arrow-right" /></Link>
-                <Link className="all" href="/xidmetler">{tr("Bütün xidmətlər")}<Icon name="arrow-right" /></Link>
-              </div>
-            </div>
-          </div>
-          {link("/valideynler", "Valideynlər üçün")}
-          {link("/elaqe", "Əlaqə")}
-          {link("/elanlar", "Elanlar və bloq", "in-menu")}
-          {link("/destek", "Dəstək ol", "in-menu nav-donate")}
+            );
+          })}
+          {top.map((t) => link(t.href, t.label, t.accent ? "in-menu nav-donate" : "in-menu"))}
           <div className="in-menu nav-foot"><Link className="btn btn-main" href="/elaqe">{tr("Müraciət et")}</Link><p><SiteIcon slot="hours" />{hours}</p></div>
         </nav>
         <LanguagePicker />

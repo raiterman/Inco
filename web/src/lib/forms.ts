@@ -7,15 +7,46 @@ const website = z.string().max(200).optional();
 export const applicationSchema = z.object({
   parentName: z.string().trim().min(1).max(120),
   phone,
-  childAge: z.string().trim().max(20),
-  interest: z.string().max(120),
-  message: z.string().trim().max(2000),
+  answers: z.record(z.string().max(60), z.union([z.string().trim().max(2000), z.literal(false).transform(() => "")])),
   consent: z.literal(true),
   source: z.string().max(60),
   lang,
   website,
 });
 export type Application = z.input<typeof applicationSchema>;
+
+export interface FormField { id: string; label: string; kind: string; options: string; hint: string; required: boolean }
+/** The fields of the application form as listed in the panel; name and phone are always asked. */
+export const formFields = (rows: Record<string, unknown>[]): FormField[] =>
+  rows.filter((r) => r.label && r.id).map((r) => ({ id: String(r.id), label: String(r.label), kind: String(r.kind || "text"), options: String(r.options ?? ""), hint: String(r.hint ?? ""), required: Boolean(r.required) }));
+
+export const applicationFor = (fields: FormField[]) => applicationSchema.superRefine((v, ctx) => {
+  for (const f of fields) {
+    const answer = v.answers[f.id] ?? "";
+    if (f.required && !answer) ctx.addIssue({ code: "custom", path: ["answers", f.id], message: "required" });
+    else if (f.kind === "email" && answer && !z.email().safeParse(answer).success) ctx.addIssue({ code: "custom", path: ["answers", f.id], message: "email" });
+  }
+});
+
+/** What the admin reads: the three known fields in their own columns, the rest as "name: answer" lines. */
+export function fileAnswers(fields: FormField[], answers: Record<string, string>) {
+  const own = { childAge: "", interest: "", message: "" };
+  const rest: string[] = [];
+  for (const f of fields) {
+    const answer = f.kind === "check" ? (answers[f.id] ? "Bəli" : "") : answers[f.id]?.trim() ?? "";
+    if (!answer) continue;
+    if (f.id === "message" || (f.id === "childAge" && answer.length <= 20) || (f.id === "interest" && answer.length <= 120)) own[f.id as keyof typeof own] = answer;
+    else rest.push(`${f.label}: ${answer}`);
+  }
+  return { ...own, message: [...rest, own.message].filter(Boolean).join("\n") };
+}
+
+/** Choices of a list field. The answer is kept in Azerbaijani whatever language the visitor reads. */
+export function choicesOf(options: string, tr: (s: string) => string): { value: string; name: string }[] {
+  const whole = tr(options);
+  const names = whole === options ? [] : whole.split("\n");
+  return options.split("\n").map((v) => v.trim()).flatMap((value, i) => (value ? [{ value, name: names[i]?.trim() || tr(value) }] : []));
+}
 
 export interface DonationOption { id: string; kind: string; amount: number; title: string; desc: string; featured?: boolean; qtys?: number[] }
 

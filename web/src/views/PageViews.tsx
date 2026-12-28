@@ -12,12 +12,15 @@ import { Icon } from "@/components/Icon";
 import { Needs } from "@/components/Needs";
 import { Page } from "@/components/Page";
 import { SiteIcon } from "@/components/SiteIcon";
+import { SmartLink } from "@/components/SmartLink";
 import { ParentPhone } from "@/components/ParentPhone";
 import { PhotoSlot } from "@/components/PhotoSlot";
 import { useBlock, usePairs, useSite } from "@/components/SiteProvider";
 import { useLang } from "@/i18n/LangProvider";
 import type { FullPost, Post } from "@/lib/cms";
-import { ABOUT_LINKS, FAQS, METHODS, PARENT_TOPICS, POST_TYPES, ROLES, ROOMS, SERVICES, topic, type Pair, type Service } from "@/lib/content";
+import { menuTree } from "@/lib/blocks";
+import { iconOr } from "@/lib/iconChoices";
+import { FAQS, METHODS, PARENT_TOPICS, POST_TYPES, ROLES, ROOMS, SERVICES, topic, type Pair, type Service } from "@/lib/content";
 import { formatDate, localized } from "@/lib/format";
 import { galleryShots, sampleSlot } from "@/lib/gallery";
 
@@ -25,10 +28,12 @@ const ABOUT = { href: "/haqqimizda", label: "Haqqımızda" };
 
 function AboutNav({ current }: { current: string }) {
   const { tr } = useLang();
+  const links = menuTree(useBlock("menu")).find((m) => m.subs.some((s) => s.href === current))?.subs;
+  if (!links) return null;
   return (
     <div className="wrap">
-      <nav className="subnav" aria-label={tr("Haqqımızda")}>
-        {ABOUT_LINKS.map((a) => <Link key={a.href} href={a.href} aria-current={a.href === current ? "page" : undefined}><SiteIcon slot={a.icon} />{tr(a.label)}</Link>)}
+      <nav className="subnav" data-list="menu" aria-label={tr("Haqqımızda")}>
+        {links.map((a, i) => <SmartLink key={i} href={a.href} aria-current={a.href === current ? "page" : undefined}><Icon name={iconOr(a.icon, "star")} />{tr(a.label)}</SmartLink>)}
       </nav>
     </div>
   );

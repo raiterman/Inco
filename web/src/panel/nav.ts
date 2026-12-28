@@ -16,14 +16,14 @@ const ENTRIES: Record<string, [name: string, icon: IconName]> = {
   icons: ["Saytın ikonları", "sparkle"],
   contact: ["Əlaqə və logo", "map-pin"],
   donate: ["Bank rekvizitləri", "receipt"],
-  form: ["Müraciət formu", "clipboard-text"],
+  colors: ["Saytın rəngləri", "palette"],
   seo: ["Google və paylaşım", "globe-hemisphere-east"],
   mail: ["E-poçt (SMTP)", "envelope-simple"],
   admins: ["Adminlər", "users-three"],
   account: ["Şifrəm", "lock-key"],
   backup: ["Ehtiyat nüsxə", "database"],
 };
-const LIST_ICONS: Record<string, IconName> = { team: "users-three", leadership: "star", reviews: "quotes", rooms: "house", gallery: "image" };
+const LIST_ICONS: Record<string, IconName> = { team: "users-three", leadership: "star", reviews: "quotes", rooms: "house", gallery: "image", formFields: "clipboard-text", packages: "gift" };
 
 export const GROUPS: Group[] = [
   { name: "Əsas idarəetmə", items: ["overview", "applications", "donations"] },
@@ -32,9 +32,10 @@ export const GROUPS: Group[] = [
     { name: "İnsanlar", icon: "users-three", items: ["team", "leadership", "reviews"] },
     { name: "Məkan və şəkillər", icon: "image", items: ["rooms", "gallery"] },
     { name: "Səhifə blokları", icon: "stack", items: [...PAGE_BLOCKS.slice(0, 3), "faqs", ...PAGE_BLOCKS.slice(3)] },
-    "services", "icons",
+    { name: "Menyu və linklər", icon: "list", items: ["menu", "menuTop", "footerLinks", "socials"] },
+    "services", "formFields", "packages",
   ] },
-  { name: "Ayarlar", items: ["contact", "donate", "form", "seo", "mail", "admins", "account", "backup"] },
+  { name: "Ayarlar", items: ["contact", "donate", "colors", "icons", "seo", "mail", "admins", "account", "backup"] },
 ];
 
 /** A place in the panel is "section" or "section:detail". */

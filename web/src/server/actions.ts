@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { headers } from "next/headers";
 import { ADMIN_URL, getCms } from "@/lib/cms";
 import { rowsOf } from "@/lib/blocks";
-import { applicationSchema, donationOptions, donationSchema, donationTotal } from "@/lib/forms";
+import { applicationFor, fileAnswers, formFields, donationOptions, donationSchema, donationTotal } from "@/lib/forms";
 
 async function send(route: string, body: object): Promise<boolean> {
   const visitor = (await headers()).get("x-forwarded-for")?.split(",").at(-1)?.trim();
@@ -23,9 +23,11 @@ async function send(route: string, body: object): Promise<boolean> {
 }
 
 export async function sendApplication(input: unknown): Promise<{ ok: boolean }> {
-  const parsed = applicationSchema.safeParse(input);
+  const fields = formFields(rowsOf((await getCms()) as unknown as Parameters<typeof rowsOf>[0], "formFields"));
+  const parsed = applicationFor(fields).safeParse(input);
   if (!parsed.success) return { ok: false };
-  const { website, consent: _consent, ...application } = parsed.data;
+  const { website, consent: _consent, answers, ...visitor } = parsed.data;
+  const application = { ...visitor, ...fileAnswers(fields, answers) };
   if (website) return { ok: true };
   return { ok: await send("applications", application) };
 }

@@ -2,20 +2,19 @@
 
 import Link from "next/link";
 import { useLang } from "@/i18n/LangProvider";
-import type { IconName } from "@/icons/names";
+import { iconOr } from "@/lib/iconChoices";
 import { METHODS, SERVICES } from "@/lib/content";
 import { Brand } from "./Brand";
 import { Icon } from "./Icon";
 import { Cutout } from "./Cutout";
 import { SiteIcon } from "./SiteIcon";
-import { useSite } from "./SiteProvider";
-
-const PAGES = [["/haqqimizda", "Haqqımızda"], ["/mekan", "Məkanımız"], ["/qalereya", "Qalereya"], ["/reyler", "Valideyn rəyləri"],
-  ["/proqramlar", "Proqramlarımız"], ["/valideynler", "Valideynlər üçün"], ["/elanlar", "Elanlar və bloq"], ["/destek", "Dəstək ol"]] as const;
+import { SmartLink } from "./SmartLink";
+import { useBlock, useSite } from "./SiteProvider";
 
 export function Footer() {
   const { tr } = useLang();
   const { cms } = useSite();
+  const links = useBlock("footerLinks");
   const { contact, brand = {}, social } = cms;
 
   return (
@@ -42,14 +41,14 @@ export function Footer() {
               <Brand />
               <p>{tr(brand.footerAbout || "Hər uşaq öz sürəti ilə böyüyür. Biz yanındayıq.")}</p>
               {social.length > 0 && (
-                <ul className="social" data-list="contact">
+                <ul className="social" data-list="socials">
                   {social.map((s) => (
-                    <li key={s.name}><a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.name}><Icon name={`${s.name.toLowerCase()}-logo` as IconName} /></a></li>
+                    <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.name}><Icon name={iconOr(s.icon, "link")} /></a></li>
                   ))}
                 </ul>
               )}
             </div>
-            <div><h3>{tr("Səhifələr")}</h3><ul>{PAGES.map(([h, l]) => <li key={h}><Link href={h}>{tr(l)}</Link></li>)}</ul></div>
+            <div><h3>{tr("Səhifələr")}</h3><ul data-list="footerLinks">{links.map((l, i) => <li key={i}><SmartLink href={l.href}>{tr(l.label)}</SmartLink></li>)}</ul></div>
             <div><h3>{tr("Xidmətlərimiz")}</h3><ul>{SERVICES.map((s) => <li key={s.id}><Link href={`/${s.slug}`}>{tr(s.title)}</Link></li>)}</ul></div>
             <div>
               <h3>{tr("Metodlarımız")}</h3><ul>{METHODS.map((m) => <li key={m.id}><Link href={`/${m.slug}`}>{tr(m.title)}</Link></li>)}</ul>

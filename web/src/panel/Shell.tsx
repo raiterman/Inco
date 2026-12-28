@@ -67,6 +67,9 @@ export function Frame({ place, tabs, fresh, go, close, leave, accent, setAccent,
   useEffect(() => { bar.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [id]);
   const shrink = (v: boolean) => { setSmall(v); localStorage.setItem("inclo_panel_small", v ? "1" : ""); };
 
+  // The site editor takes the whole window and has its own bar.
+  if (id === "editor") return <div className="pn pn-full" style={{ "--pa": accent } as React.CSSProperties}>{children}</div>;
+
   const q = low(find.trim());
   const fits = (x: string) => !q || low(entry(x).name).includes(q);
   const link = (x: string) => {
@@ -110,7 +113,7 @@ export function Frame({ place, tabs, fresh, go, close, leave, accent, setAccent,
           <button type="button" className="pn-act" onClick={() => at("backup")}><Icon name="database" /><span>Backup</span></button>
           <button type="button" className="pn-act pn-ask-find" aria-label="Axtarış" onClick={() => setPopup("find")}><Icon name="magnifying-glass" /><span>Axtarış (CMD+K)…</span></button>
         </header>
-        <main key={place} className={id === "editor" ? "pn-main wide" : "pn-main"}><div>{children}</div></main>
+        <main key={place} className="pn-main"><div>{children}</div></main>
       </div>
       <button type="button" className="pn-veil" aria-label="Menyunu bağla" tabIndex={-1} onClick={() => setMenu(false)} />
       <Popup open={popup === "find"} onClose={() => setPopup(null)} label="Axtarış"><Palette onGo={at} /></Popup>

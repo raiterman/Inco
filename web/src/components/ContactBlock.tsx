@@ -1,26 +1,24 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLang } from "@/i18n/LangProvider";
-import { METHODS, SERVICES } from "@/lib/content";
-import { applicationSchema, type Application } from "@/lib/forms";
+import { applicationFor, choicesOf, formFields, type Application, type FormField } from "@/lib/forms";
 import { sendApplication } from "@/server/actions";
 import { Section } from "./blocks";
 import { Icon } from "./Icon";
 import { SiteIcon } from "./SiteIcon";
-import { useSite } from "./SiteProvider";
-
-const INTERESTS = ["Tam gün proqramı", ...SERVICES.map((s) => s.title), ...METHODS.map((m) => m.title), "Digər"];
+import { useBlock, useSite } from "./SiteProvider";
 
 export function ApplicationForm({ title, sub, interest = "", source }: { title: string; sub?: string; interest?: string; source: string }) {
   const { lang, tr } = useLang();
   const id = useId();
   const [result, setResult] = useState<"ok" | "failed" | null>(null);
-  const hidden = useSite().cms.form?.hide ?? [];
-  const empty = { parentName: "", phone: "", childAge: "", interest, message: "", consent: false as unknown as true, source, lang, website: "" };
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<Application>({ resolver: zodResolver(applicationSchema), defaultValues: empty });
+  const rows = useBlock("formFields");
+  const fields = useMemo(() => formFields(rows), [rows]);
+  const empty = { parentName: "", phone: "", answers: Object.fromEntries(fields.map((f) => [f.id, f.id === "interest" && f.options.split("\n").includes(interest) ? interest : ""])), consent: false as unknown as true, source, lang, website: "" };
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<Application>({ resolver: zodResolver(applicationFor(fields)), defaultValues: empty });
 
   const submit = handleSubmit(async (values) => {
     const { ok } = await sendApplication({ ...values, lang }).catch(() => ({ ok: false }));
@@ -30,10 +28,25 @@ export function ApplicationForm({ title, sub, interest = "", source }: { title: 
 
   const missing = errors.parentName || errors.phone;
   const message = missing ? "Adınızı və telefon nömrənizi yazın."
+    : Object.values(errors.answers ?? {}).some((e) => e?.message === "required") ? "Vacib sahələri doldurun."
+    : errors.answers ? "E-poçt ünvanınızı düzgün yazın."
     : errors.consent ? "Göndərmək üçün razılıq qutusunu işarələyin."
     : result === "ok" ? "Müraciətiniz qəbul olundu. Tezliklə sizinlə əlaqə saxlayacağıq."
     : result === "failed" ? "Müraciət göndərilmədi. Bir az sonra yenidən cəhd edin və ya zəng edin." : "";
-  const state = message && (result === "ok" && !missing && !errors.consent ? "ok" : "err");
+  const state = message && (result === "ok" && !missing && !errors.answers && !errors.consent ? "ok" : "err");
+
+  const field = (f: FormField) => {
+    const own = { ...register(`answers.${f.id}`), "aria-invalid": Boolean(errors.answers?.[f.id]), "aria-required": f.required || undefined, "aria-describedby": `${id}-msg` };
+    const name = `${tr(f.label)}${f.required ? " *" : ""}`;
+    if (f.kind === "check") return <label key={f.id} className="tick wide"><input type="checkbox" value="1" {...own} /><span>{name}</span></label>;
+    if (f.kind === "long") return <label key={f.id} className="wide">{name}<textarea {...own} rows={4} maxLength={2000} placeholder={f.hint && tr(f.hint)} /></label>;
+    if (f.kind === "choice") return (
+      <label key={f.id}>{name}
+        <span className="select"><select {...own}><option value="">{tr("Seçin")}</option>{choicesOf(f.options, tr).map((c) => <option key={c.value} value={c.value}>{c.name}</option>)}</select><Icon name="caret-down" /></span>
+      </label>
+    );
+    return <label key={f.id}>{name}<input {...own} type={f.kind === "email" || f.kind === "date" ? f.kind : "text"} inputMode={f.kind === "number" ? "numeric" : undefined} maxLength={f.id === "childAge" ? 20 : 300} placeholder={f.hint && tr(f.hint)} /></label>;
+  };
 
   return (
     <form className="form" onSubmit={submit} noValidate>
@@ -43,19 +56,7 @@ export function ApplicationForm({ title, sub, interest = "", source }: { title: 
         <label>{tr("Adınız *")}<input {...register("parentName")} autoComplete="name" aria-required aria-invalid={!!errors.parentName} aria-describedby={`${id}-msg`} /></label>
         <label>{tr("Telefon *")}<input {...register("phone")} type="tel" placeholder="+994" autoComplete="tel" aria-required aria-invalid={!!errors.phone} aria-describedby={`${id}-msg`} /></label>
       </div>
-      <div className="frow">
-        {!hidden.includes("childAge") && <label>{tr("Uşağın yaşı")}<input {...register("childAge")} inputMode="numeric" placeholder={tr("məs. 4")} /></label>}
-        {!hidden.includes("interest") && <label>{tr("Nə ilə maraqlanırsınız")}
-          <span className="select">
-            <select {...register("interest")}>
-              <option value="">{tr("Seçin")}</option>
-              {INTERESTS.map((i) => <option key={i} value={i}>{tr(i)}</option>)}
-            </select>
-            <Icon name="caret-down" />
-          </span>
-        </label>}
-      </div>
-      {!hidden.includes("message") && <label>{tr("Mesaj")}<textarea {...register("message")} rows={4} /></label>}
+      <div className="ffields" data-list="formFields">{fields.map((f) => field(f))}</div>
       <div className="trap" aria-hidden="true"><input {...register("website")} tabIndex={-1} autoComplete="off" /></div>
       <label className="tick"><input type="checkbox" {...register("consent")} aria-invalid={!!errors.consent} /><span>{tr("Məlumatlarımın müraciətə cavab üçün istifadəsinə razıyam.")}</span></label>
       <p id={`${id}-msg`} className={`form-msg ${state}`} role="status">{message && tr(message)}</p>

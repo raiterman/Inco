@@ -3,32 +3,30 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { METHODS, PAGE_META, SERVICES } from "@/lib/content";
-import { hasIban, isEmbedMap, linkUrl, mapUrl } from "@/lib/contact";
+import { hasIban, isEmbedMap, mapUrl } from "@/lib/contact";
+import { SITE } from "./brand";
 import { AMOUNTS } from "@/components/Donation";
 import { Box, Field, Grow, Picture, Remove, SaveBar, Switch, Title, when } from "./fields";
 import { api, useStore, type Content } from "./store";
 
-type Part = "contact" | "social" | "bank" | "brand";
+type Part = "contact" | "bank" | "brand";
 const CONTACT: [Part, string, string, string?, string?][] = [
   ["contact", "phone", "Telefon", "+994 50 123 45 67"], ["contact", "whatsapp", "WhatsApp nömrəsi", "+994 50 123 45 67"], ["contact", "email", "E-poçt", "info@…"],
   ["contact", "address", "Ünvan", "Bakı, …"], ["contact", "hours", "İş saatları", "B.e.–Şənbə, 09:00–18:00"],
   ["contact", "mapEmbedUrl", "Xəritə", "https://www.google.com/maps/embed?…", "Google Maps → Paylaş → Xəritəni yerləşdir → HTML-i kopyala. Kopyaladığınızı olduğu kimi bura qoyun."],
 ];
-const EXTRA_FIELDS = [["childAge", "Uşağın yaşı"], ["interest", "Nə ilə maraqlanır"], ["message", "Mesaj"]];
 
-const HEAD = { contact: ["Əlaqə və logo", "Boş qalan məlumat saytda görünmür."], donate: ["Bank rekvizitləri", "“Dəstək ol” səhifəsindəki ödəniş məlumatı."], form: ["Müraciət formu", "Ad və telefon həmişə soruşulur."] };
+const HEAD = { contact: ["Əlaqə və logo", "Boş qalan məlumat saytda görünmür."], donate: ["Bank rekvizitləri", "“Dəstək ol” səhifəsindəki ödəniş məlumatı."] };
 
 export function Contact({ show }: { show: keyof typeof HEAD }) {
   const { go, content, save } = useStore();
   const [c, setC] = useState<Content>(content);
   const set = (part: Part, key: string, v: string) => setC({ ...c, [part]: { ...c[part], [key]: v } });
-  const hide = c.form?.hide ?? [];
   const map = mapUrl(c.contact?.mapEmbedUrl ?? "");
   const bank = c.bank?.details?.trim();
   const tidy = (): Content => ({
     ...c,
     ...(c.contact && { contact: { ...c.contact, mapEmbedUrl: map } }),
-    ...(c.social && { social: Object.fromEntries(Object.entries(c.social).map(([k, v]) => [k, linkUrl(v)])) }),
   });
   return (
     <>
@@ -36,7 +34,7 @@ export function Contact({ show }: { show: keyof typeof HEAD }) {
       {show === "contact" && <>
       <Box title="Logo" text="Şəffaf fonlu PNG və ya WEBP daha yaxşı görünür. Logo yoxdursa, saytın öz logosu qalır."><Picture label="Logo" value={c.brand?.logo} empty="Saytın öz logosu görünür" onChange={(v) => set("brand", "logo", v)} /></Box>
       <Box title="Əlaqə"><div className="pn-two">{CONTACT.map(([p, k, label, ph, hint]) => <Field key={k} label={label} hint={hint} placeholder={ph} value={c[p]?.[k] ?? ""} onChange={(v) => set(p, k, k === "mapEmbedUrl" ? mapUrl(v) : v)} />)}</div>{map && !isEmbedMap(map) && <p className="pn-warn"><Icon name="warning" />Bu link xəritəni göstərmir. “Linki kopyala” yox, “Xəritəni yerləşdir” bölməsindəki HTML-i kopyalayın.</p>}</Box>
-      <Box title="Sosial şəbəkələr"><div className="pn-two">{["instagram", "facebook", "youtube", "tiktok", "telegram", "linkedin"].map((k) => <Field key={k} label={k[0].toUpperCase() + k.slice(1)} placeholder={k === "telegram" ? "https://t.me/…" : `https://www.${k}.com/…`} value={c.social?.[k] ?? ""} onChange={(v) => set("social", k, v)} />)}</div></Box>
+      <Box title="Sosial şəbəkələr" text="Linkləri öz bölməsində əlavə edin, silin və sıralayın."><button type="button" className="btn btn-line" onClick={() => go("socials")}>Sosial şəbəkələr<Icon name="arrow-right" /></button></Box>
       </>}
       {show === "donate" && <>
       <Box title="Bank rekvizitləri" text="İanə edən şəxs təsdiqdən sonra bunu görür. IBAN yazılmayıbsa, rekvizitlər göstərilmir.">
@@ -47,7 +45,6 @@ export function Contact({ show }: { show: keyof typeof HEAD }) {
         <Field label="“İstənilən məbləğ” üçün hazır düymələr, AZN" hint="Vergüllə ayırın" placeholder={AMOUNTS.join(", ")} value={c.donate?.amounts ?? ""} onChange={(amounts) => setC({ ...c, donate: { amounts } })} />
       </Box>
       </>}
-      {show === "form" && <Box title="Formda soruşulsun" text="Formun yazılarını “Saytı redaktə et” və ya “Mətnlər və tərcümə” bölməsində dəyişin.">{EXTRA_FIELDS.map(([k, label]) => <Switch key={k} label={label} on={!hide.includes(k)} onChange={(on) => setC({ ...c, form: { hide: on ? hide.filter((x) => x !== k) : [...hide, k] } })} />)}</Box>}
       <SaveBar dirty={c !== content} onCancel={() => setC(content)} onSave={() => save(tidy())} />
     </>
   );
@@ -55,8 +52,8 @@ export function Contact({ show }: { show: keyof typeof HEAD }) {
 
 const SEO: [string, string, string, string][] = [
   ["ana", "Ana səhifə", "inclo School — Autizm və uşaq inkişafı mərkəzi", "inclo School — autizm və uşaq inkişafı mərkəzi: fərdi terapiya, peşəkar komanda, hərtərəfli inkişaf proqramı."],
-  ...Object.entries(PAGE_META).map(([k, m]) => [k, m.title, `${m.title} — inclo School`, m.description] as [string, string, string, string]),
-  ...[...SERVICES, ...METHODS].map((s) => [s.id, s.title, `${s.metaTitle ?? s.title} — inclo School`, s.intro] as [string, string, string, string]),
+  ...Object.entries(PAGE_META).map(([k, m]) => [k, m.title, `${m.title} — ${SITE}`, m.description] as [string, string, string, string]),
+  ...[...SERVICES, ...METHODS].map((s) => [s.id, s.title, `${s.metaTitle ?? s.title} — ${SITE}`, s.intro] as [string, string, string, string]),
 ];
 
 export function Seo() {
@@ -74,7 +71,7 @@ export function Seo() {
         <label className="pn-field"><b>Səhifə</b><select value={id} onChange={(e) => setId(e.target.value)}>{SEO.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         <Field label="Başlıq" hint={`${(own.title || title).length} simvol, 60-a qədər yaxşıdır`} value={own.title ?? ""} placeholder={title} onChange={(v) => set("title", v)} />
         <label className="pn-field"><b>Təsvir</b><Grow min={3} value={own.description ?? ""} placeholder={description} onChange={(v) => set("description", v)} /><small>{(own.description || description).length} simvol, 160-a qədər yaxşıdır</small></label>
-        <div className="pn-google"><small>inclo School</small><b>{own.title || title}</b><p>{own.description || description}</p></div>
+        <div className="pn-google"><small>{SITE}</small><b>{own.title || title}</b><p>{own.description || description}</p></div>
       </Box>
       <Box title="Paylaşım şəkli" text="Sayt WhatsApp, Facebook və ya Telegram-da paylaşılanda görünür. Ən yaxşı ölçü: 1200 × 630 px"><Picture label="Şəkil" value={share?.image} empty="Saytın öz şəkli görünür" onChange={(image) => setShare({ ...share, image })} /></Box>
       <Box title="Brauzer ikonu" text="Brauzer vərəqində saytın adının yanındakı kiçik ikon. Kvadrat PNG, ən azı 180 × 180 px"><Picture label="İkon" value={share?.icon} empty="İkon yoxdur" onChange={(icon) => setShare({ ...share, icon })} /></Box>
@@ -118,7 +115,7 @@ export function Mail() {
         <div className="pn-two">
           <Field label="İstifadəçi (e-poçt)" value={s.user} onChange={(user) => set({ user, from_email: !s.from_email || s.from_email === s.user ? user : s.from_email, notify_email: !s.notify_email || s.notify_email === s.user ? user : s.notify_email })} />
           <Field label="Şifrə" type="password" auto="new-password" placeholder={s.hasPassword ? "Saxlanılıb" : ""} hint={s.hasPassword ? "Dəyişmirsinizsə, boş saxlayın" : undefined} value={s.password ?? ""} onChange={(password) => set({ password })} />
-          <Field label="Göndərənin adı" value={s.from_name} placeholder="inclo School" onChange={(from_name) => set({ from_name })} />
+          <Field label="Göndərənin adı" value={s.from_name} placeholder={SITE} onChange={(from_name) => set({ from_name })} />
           <Field label="Göndərən ünvan" value={s.from_email} onChange={(from_email) => set({ from_email })} />
         </div>
       </Box>

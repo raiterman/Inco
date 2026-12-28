@@ -24,6 +24,7 @@ export const EXTRA: Record<string, readonly [string, string]> = {
   "Yenidən cəhd edin və ya ana səhifəyə qayıdın.": ["Попробуйте ещё раз или вернитесь на главную.", "Try again or go back to the home page."],
   "Yenidən cəhd et": ["Попробовать ещё раз", "Try again"],
   "Xəta baş verdi. Yenidən cəhd edin.": ["Произошла ошибка. Попробуйте ещё раз.", "Something went wrong. Try again."],
+  "Vacib sahələri doldurun.": ["Заполните обязательные поля.", "Please fill in the required fields."],
   "E-poçt ünvanınızı düzgün yazın.": ["Проверьте адрес эл. почты.", "Check the email address."],
   "Telefon nömrəsini düzgün yazın.": ["Проверьте номер телефона.", "Check the phone number."],
   "Kodu kopyala": ["Скопировать код", "Copy the code"],

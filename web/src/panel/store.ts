@@ -11,6 +11,7 @@ export interface Content {
   images?: Record<string, string>;
   donations?: Record<string, { amount?: number; hidden?: boolean; qtys?: string }>;
   icons?: Record<string, string>;
+  colors?: Record<string, string>;
   donate?: { amounts?: string };
   blocks?: Record<string, Row[]>;
   share?: { image?: string; icon?: string };
