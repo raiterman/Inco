@@ -9,6 +9,7 @@ import { sendApplication } from "@/server/actions";
 import { Section } from "./blocks";
 import { Icon } from "./Icon";
 import { SiteIcon } from "./SiteIcon";
+import { Socials } from "./Socials";
 import { useBlock, useSite } from "./SiteProvider";
 
 export function ApplicationForm({ title, sub, interest = "", source }: { title: string; sub?: string; interest?: string; source: string }) {
@@ -102,9 +103,10 @@ export function FindUs() {
           <p className="eyebrow">{tr("Bizi tapın")}</p>
           <h2>{tr("inclo School")}</h2>
           <ContactInfo />
+          <Socials place="contact" className="info-social" />
           {contact.address && (
             <div className="actions">
-              <a className="btn btn-line" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(contact.address)}`}><SiteIcon slot="address" />{tr("Yol tarifi")}</a>
+              <a className="btn btn-line" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(contact.point ?? contact.address)}`}><SiteIcon slot="address" />{tr("Yol tarifi")}</a>
             </div>
           )}
         </div>

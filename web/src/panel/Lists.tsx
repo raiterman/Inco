@@ -9,6 +9,7 @@ import { METHODS, SERVICES } from "@/lib/content";
 import { sampleSlot } from "@/lib/gallery";
 import { iconOr } from "@/lib/iconChoices";
 import type { PhotoFiles } from "@/lib/slots";
+import { isProfile, SOCIAL_ICONS, SOCIALS, socialOf, socialUrl } from "@/lib/socials";
 import { AddPhotos, Field, IconPicker, mayLeave, Picture, Remove, SaveBar, Switch, Tabs, Title, Tri } from "./fields";
 import { PAGES } from "./Editor";
 import { PAGE_LISTS } from "./nav";
@@ -30,7 +31,7 @@ function open(c: Content, id: string, files: PhotoFiles): Item[] {
 }
 function item(c: Content, id: string, row: BlockRow, i = 0): Item {
   const cells = Object.fromEntries(Object.entries(BLOCKS[id].fields).map(([f, [, kind]]) => {
-    const v = String(row[f] ?? "");
+    const v = String(row[f] ?? BLOCKS[id].usual?.[f] ?? "");
     if (kind === "id") return [f, v || `p${Date.now().toString(36)}`];
     if (kind === "look") return [f, String(lookOf(row[f], i))];
     if (!["tri", "long", "lines"].includes(kind)) return [f, v];
@@ -50,12 +51,12 @@ function linesOf(c: Content, v: string): Lang3 {
 function close(c: Content, id: string, items: Item[]): Content {
   let next = c;
   const rows = items.map(({ cells }) => Object.fromEntries(Object.entries(cells).map(([f, cell]) => {
-    if (typeof cell === "string") return [f, BLOCKS[id].fields[f][1] === "link" ? linkUrl(cell) : cell.trim()];
+    if (typeof cell === "string") return [f, BLOCKS[id].fields[f][1] === "link" ? (id === "socials" ? socialUrl(cell, String(cells.icon)) : linkUrl(cell)) : cell.trim()];
     const az = cell.value.az.trim();
     const key = az === cell.shown.az ? cell.key : az;
     if (key && cell.value !== cell.shown) next = withText(next, key, { ...cell.value, az });
     return [f, key];
-  }))).filter((r) => Object.entries(r).some(([f, v]) => v && !["icon", "look", "id", "kind", "href"].includes(f)));
+  }))).filter((r) => Object.entries(r).some(([f, v]) => v && !["icon", "look", "id", "kind", "href"].includes(f) && !(f in (BLOCKS[id].usual ?? {})) && !(id === "socials" && f === "name")));
   return isFirst(id) ? { ...next, [id]: rows } : { ...next, blocks: { ...next.blocks, [id]: rows } };
 }
 
@@ -90,6 +91,29 @@ function PageLink({ label, value, onChange }: { label: string; value: string; on
   );
 }
 
+/** One network: its icon, its link, and the parts of the site that show it. */
+function Social({ cells, set }: { cells: Record<string, Cell>; set: (part: Record<string, string>) => void }) {
+  const { icon, name, url, header, footer, contact } = cells as Record<string, string>;
+  const named = !name || SOCIALS.some(([, n]) => n === name);
+  const pick = (next: string) => set({ icon: next, ...(named && { name: SOCIALS.find(([i]) => i === next)?.[1] ?? "" }) });
+  const full = socialUrl(url, icon);
+  const f = BLOCKS.socials.fields;
+  return (
+    <>
+      <div className="pn-two">
+        <IconPicker label="Şəbəkə" names={SOCIAL_ICONS} value={iconOr(icon, "link")} onChange={pick} />
+        <Field label={f.url[0]} placeholder={SOCIALS.find(([i]) => i === icon)?.[3] ? "@inclo.school" : "https://…"} value={url} onChange={(v) => { const found = socialOf(v); set({ url: v, ...(found && found[0] !== icon && { icon: found[0], ...(named && { name: found[1] }) }) }); }} />
+      </div>
+      {!SOCIALS.some(([i]) => i === icon) && <Field label="Ad" placeholder="Bloqumuz" value={name} onChange={(v) => set({ name: v })} />}
+      {url.trim() && !isProfile(full) ? <p className="pn-warn"><Icon name="warning" />Bu link profil deyil, saytda görünməyəcək. Profilin tam linkini kopyalayın.</p> : url.trim() && full !== url.trim() && <p className="pn-note">Link belə olacaq: {full}</p>}
+      <fieldset className="pn-chips"><legend>Harada görünsün</legend>
+        {(["header", "footer", "contact"] as const).map((p) => <label key={p}><input type="checkbox" checked={Boolean(cells[p])} onChange={(e) => set({ [p]: e.target.checked ? "1" : "" })} />{f[p][0]}</label>)}
+      </fieldset>
+      {!header && !footer && !contact && <p className="pn-note">Heç bir yer seçilməyib, bu link saytda gizlidir.</p>}
+    </>
+  );
+}
+
 export function ListEditor({ id, bare }: { id: string; bare?: boolean }) {
   const { content, save } = useStore();
   const list = BLOCKS[id];
@@ -115,7 +139,7 @@ export function ListEditor({ id, bare }: { id: string; bare?: boolean }) {
                 <button type="button" className="pn-ico" aria-label="Aşağı" disabled={n === items.length - 1} onClick={() => move(n, 1)}><Icon name="arrow-down" /></button>
                 {!last && <Remove onYes={() => change(items.filter((x) => x !== it))} />}
             </div>
-            {Object.entries(list.fields).map(([f, [label, kind]]) => {
+            {id === "socials" ? <Social cells={it.cells} set={(part) => change(items.map((x) => (x === it ? { ...x, cells: { ...x.cells, ...part } } : x)))} /> : Object.entries(list.fields).map(([f, [label, kind]]) => {
               const cell = it.cells[f];
               const when = list.when?.[f];
               if (when && String(it.cells[when[0]] ?? "") !== when[1]) return null;
@@ -133,7 +157,8 @@ export function ListEditor({ id, bare }: { id: string; bare?: boolean }) {
           </li>
         ))}
       </ol>
-      {!photos && <button type="button" className="btn btn-line" disabled={full} onClick={() => change([...items, item(content, id, {}, items.length)])}><Icon name="plus" />{list.add}</button>}
+      {id === "socials" && <div className="pn-field"><b>{list.add}</b><div className="pn-networks">{SOCIALS.map(([icon, name]) => <button key={icon} type="button" disabled={full} onClick={() => change([...items, item(content, id, { icon, name })])}><Icon name={icon} className="real" />{name}</button>)}<button type="button" disabled={full} onClick={() => change([...items, item(content, id, { icon: "link" })])}><Icon name="link" className="real" />Başqa link</button></div></div>}
+      {!photos && id !== "socials" && <button type="button" className="btn btn-line" disabled={full} onClick={() => change([...items, item(content, id, {}, items.length)])}><Icon name="plus" />{list.add}</button>}
       <SaveBar dirty={dirty} onCancel={() => { setItems(open(content, id, files)); setDirty(false); }} onSave={async () => { if (await save(close(content, id, items))) setDirty(false); }} />
     </>
   );

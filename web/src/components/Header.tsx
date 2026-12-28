@@ -12,6 +12,7 @@ import { Icon } from "./Icon";
 import { LanguagePicker } from "./LanguagePicker";
 import { SiteIcon } from "./SiteIcon";
 import { SmartLink } from "./SmartLink";
+import { Socials } from "./Socials";
 import { useBlock, useSite } from "./SiteProvider";
 
 const SERVICE_PATHS = ["/xidmetler", "/metodlar", ...[...SERVICES, ...METHODS].map((s) => `/${s.slug}`)];
@@ -60,6 +61,7 @@ export function Header() {
       <div className="topline">
         <div className="wrap hdr-wrap">
           <p data-list="contact"><SiteIcon slot="hours" />{hours}</p>
+          <Socials place="header" className="topline-social" />
           <div className="topline-links" data-list="menuTop">{top.map((t, i) => <SmartLink key={i} href={t.href} aria-current={path === t.href ? "page" : undefined}>{t.accent && <SiteIcon slot="support" />}{tr(t.label)}</SmartLink>)}</div>
         </div>
       </div>
@@ -93,7 +95,7 @@ export function Header() {
             );
           })}
           {top.map((t) => link(t.href, t.label, t.accent ? "in-menu nav-donate" : "in-menu"))}
-          <div className="in-menu nav-foot"><Link className="btn btn-main" href="/elaqe">{tr("Müraciət et")}</Link><p><SiteIcon slot="hours" />{hours}</p></div>
+          <div className="in-menu nav-foot"><Link className="btn btn-main" href="/elaqe">{tr("Müraciət et")}</Link><p><SiteIcon slot="hours" />{hours}</p><Socials place="header" className="nav-social" /></div>
         </nav>
         <LanguagePicker />
         <Link className="btn btn-main btn-sm hdr-cta" href="/elaqe">{tr("Müraciət et")}</Link>

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { METHODS, PAGE_META, SERVICES } from "@/lib/content";
-import { hasIban, isEmbedMap, mapUrl } from "@/lib/contact";
+import { hasIban, isEmbedMap, mapUrl, pointMap } from "@/lib/contact";
+import { Address } from "./Address";
 import { SITE } from "./brand";
 import { AMOUNTS } from "@/components/Donation";
 import { Box, Field, Grow, Picture, Remove, SaveBar, Switch, Title, when } from "./fields";
@@ -12,8 +13,7 @@ import { api, useStore, type Content } from "./store";
 type Part = "contact" | "bank" | "brand";
 const CONTACT: [Part, string, string, string?, string?][] = [
   ["contact", "phone", "Telefon", "+994 50 123 45 67"], ["contact", "whatsapp", "WhatsApp nömrəsi", "+994 50 123 45 67"], ["contact", "email", "E-poçt", "info@…"],
-  ["contact", "address", "Ünvan", "Bakı, …"], ["contact", "hours", "İş saatları", "B.e.–Şənbə, 09:00–18:00"],
-  ["contact", "mapEmbedUrl", "Xəritə", "https://www.google.com/maps/embed?…", "Google Maps → Paylaş → Xəritəni yerləşdir → HTML-i kopyala. Kopyaladığınızı olduğu kimi bura qoyun."],
+  ["contact", "hours", "İş saatları", "B.e.–Şənbə, 09:00–18:00"],
 ];
 
 const HEAD = { contact: ["Əlaqə və logo", "Boş qalan məlumat saytda görünmür."], donate: ["Bank rekvizitləri", "“Dəstək ol” səhifəsindəki ödəniş məlumatı."] };
@@ -23,18 +23,32 @@ export function Contact({ show }: { show: keyof typeof HEAD }) {
   const [c, setC] = useState<Content>(content);
   const set = (part: Part, key: string, v: string) => setC({ ...c, [part]: { ...c[part], [key]: v } });
   const map = mapUrl(c.contact?.mapEmbedUrl ?? "");
+  // A floor or an office may be added to the chosen address; another street means the pin is no longer right.
+  const pinned = Boolean(c.contact?.point && (c.contact.address ?? "").includes((c.contact.place ?? "").split(",")[0]));
+  const point = pinned ? pointMap(c.contact?.point) : undefined;
+  const shown = map ? (isEmbedMap(map) ? map : undefined) : point;
+  const contact = (part: Record<string, string>) => setC({ ...c, contact: { ...c.contact, ...part } });
   const bank = c.bank?.details?.trim();
   const tidy = (): Content => ({
     ...c,
-    ...(c.contact && { contact: { ...c.contact, mapEmbedUrl: map } }),
+    ...(c.contact && { contact: { ...c.contact, mapEmbedUrl: map, ...(!pinned && { point: "", place: "" }) } }),
   });
   return (
     <>
       <Title text={HEAD[show][1]}>{HEAD[show][0]}</Title>
       {show === "contact" && <>
       <Box title="Logo" text="Şəffaf fonlu PNG və ya WEBP daha yaxşı görünür. Logo yoxdursa, saytın öz logosu qalır."><Picture label="Logo" value={c.brand?.logo} empty="Saytın öz logosu görünür" onChange={(v) => set("brand", "logo", v)} /></Box>
-      <Box title="Əlaqə"><div className="pn-two">{CONTACT.map(([p, k, label, ph, hint]) => <Field key={k} label={label} hint={hint} placeholder={ph} value={c[p]?.[k] ?? ""} onChange={(v) => set(p, k, k === "mapEmbedUrl" ? mapUrl(v) : v)} />)}</div>{map && !isEmbedMap(map) && <p className="pn-warn"><Icon name="warning" />Bu link xəritəni göstərmir. “Linki kopyala” yox, “Xəritəni yerləşdir” bölməsindəki HTML-i kopyalayın.</p>}</Box>
-      <Box title="Sosial şəbəkələr" text="Linkləri öz bölməsində əlavə edin, silin və sıralayın."><button type="button" className="btn btn-line" onClick={() => go("socials")}>Sosial şəbəkələr<Icon name="arrow-right" /></button></Box>
+      <Box title="Əlaqə"><div className="pn-two">{CONTACT.map(([p, k, label, ph, hint]) => <Field key={k} label={label} hint={hint} placeholder={ph} value={c[p]?.[k] ?? ""} onChange={(v) => set(p, k, v)} />)}</div></Box>
+      <Box title="Ünvan və xəritə">
+        <Address value={c.contact?.address ?? ""} onChange={(address) => contact({ address })} onPick={(address, at) => contact({ address, place: address, point: at, mapEmbedUrl: "" })} />
+        <Switch label="Xəritəni saytda göstər" hint="“Əlaqə” və “Məkanımız” səhifələrində görünür." on={!c.contact?.mapOff} onChange={(on) => contact({ mapOff: on ? "" : "1" })} />
+        {!c.contact?.mapOff && <>
+          {shown ? <iframe className="pn-map" src={shown} title="Xəritənin görünüşü" loading="lazy" referrerPolicy="no-referrer-when-downgrade" /> : !map && <p className="pn-note">Xəritə üçün yuxarıda ünvanı siyahıdan seçin.</p>}
+          {map && !isEmbedMap(map) && <p className="pn-warn"><Icon name="warning" />Bu link xəritəni göstərmir. “Linki kopyala” yox, “Xəritəni yerləşdir” bölməsindəki HTML-i kopyalayın.</p>}
+          <details className="pn-more"><summary>Google xəritəsi istifadə et</summary><Field label="Google Maps kodu" placeholder="https://www.google.com/maps/embed?…" hint="Google Maps → Paylaş → Xəritəni yerləşdir → HTML-i kopyala. Kopyaladığınızı olduğu kimi bura qoyun. Boş saxlasanız, yuxarıda seçilən ünvan göstərilir." value={c.contact?.mapEmbedUrl ?? ""} onChange={(v) => contact({ mapEmbedUrl: mapUrl(v) })} /></details>
+        </>}
+      </Box>
+      <Box title="Sosial şəbəkələr" text="Linkləri əlavə edin və harada görünəcəyini seçin: yuxarıda, aşağıda, “Əlaqə” səhifəsində."><button type="button" className="btn btn-line" onClick={() => go("socials")}>Sosial şəbəkələr<Icon name="arrow-right" /></button></Box>
       </>}
       {show === "donate" && <>
       <Box title="Bank rekvizitləri" text="İanə edən şəxs təsdiqdən sonra bunu görür. IBAN yazılmayıbsa, rekvizitlər göstərilmir.">

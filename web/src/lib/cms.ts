@@ -2,13 +2,14 @@ import "server-only";
 import { rowsOf } from "./blocks";
 import { cache } from "react";
 import { joinStrings } from "@/i18n/joined";
-import { hasIban, waDigits } from "./contact";
+import { hasIban, pointMap, pointOf, waDigits } from "./contact";
+import { isProfile } from "./socials";
 import { withSlugs } from "./slug";
 
 export const ADMIN_URL = process.env.INCLO_ADMIN_URL ?? "http://localhost:4320";
 
 interface RawCms {
-  contact?: { phone?: string; whatsapp?: string; email?: string; address?: string; hours?: string; mapEmbedUrl?: string };
+  contact?: { phone?: string; whatsapp?: string; email?: string; address?: string; hours?: string; mapEmbedUrl?: string; point?: string; mapOff?: string };
   social?: Record<string, string>;
   bank?: { title?: string; details?: string };
   brand?: { ctaTitle?: string; ctaSub?: string; footerAbout?: string; logo?: string };
@@ -35,9 +36,10 @@ interface RawCms {
   strings?: Partial<Record<"az" | "ru" | "en", Record<string, string>>>;
 }
 
+export type SocialPlace = "header" | "footer" | "contact";
 export interface Cms extends Omit<RawCms, "contact" | "social" | "bank"> {
-  contact: { phone?: string; tel?: string; whatsapp?: string; email?: string; address?: string; hours: string; map?: string };
-  social: { name: string; url: string; icon: string }[];
+  contact: { phone?: string; tel?: string; whatsapp?: string; email?: string; address?: string; hours: string; map?: string; point?: string };
+  social: { name: string; url: string; icon: string; places: SocialPlace[] }[];
   bank?: { title: string; lines: string[] };
 }
 
@@ -82,11 +84,12 @@ function clean(raw: RawCms): Cms {
       email: real(c.email),
       address: real(c.address),
       hours: c.hours || "B.e.–Şənbə, 09:00–18:00",
-      map: httpsUrl(c.mapEmbedUrl, (u) => /(^|\.)google\.[a-z.]+$|(^|\.)openstreetmap\.org$/.test(u.hostname)),
+      point: pointOf(c.point)?.join(","),
+      map: c.mapOff ? undefined : httpsUrl(c.mapEmbedUrl, (u) => /(^|\.)google\.[a-z.]+$|(^|\.)openstreetmap\.org$/.test(u.hostname)) ?? pointMap(c.point),
     },
     social: rowsOf(raw as Parameters<typeof rowsOf>[0], "socials").flatMap((r) => {
-      const url = httpsUrl(String(r.url ?? ""), (u) => u.pathname.length > 1 || u.search.length > 1);
-      return url ? [{ name: String(r.name || new URL(url).hostname), url, icon: String(r.icon ?? "") }] : [];
+      const url = isProfile(String(r.url ?? "")) ? new URL(String(r.url)).href : undefined;
+      return url ? [{ name: String(r.name || new URL(url).hostname), url, icon: String(r.icon ?? ""), places: (["header", "footer", "contact"] as const).filter((p) => r[p]) }] : [];
     }),
     bank: bankLines.some(hasIban) ? { title: raw.bank?.title || "Bank rekvizitləri", lines: bankLines } : undefined,
     team: raw.team?.map((m) => ({ ...m, name: real(m.name) ?? "" })),

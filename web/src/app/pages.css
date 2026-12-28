@@ -96,6 +96,7 @@
 .findus:not(:has(iframe)){grid-template-columns:1fr}
 .findus iframe{width:100%;height:440px;border:0;border-radius:28px}
 .findus .info{margin-top:24px}
+.info-social{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;font-size:24px}.info-social a{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:var(--violet-soft);color:var(--violet)}.info-social a:hover{background:var(--violet);color:#fff}
 
 .don-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .don-grid .tile{padding:28px;gap:10px;color:var(--ink-soft);overflow:visible}

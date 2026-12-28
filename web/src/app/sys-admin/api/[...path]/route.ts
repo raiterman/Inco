@@ -6,7 +6,7 @@ import { visitorHeaders } from "@/server/visitor";
 
 const COOKIE = "inclo_panel";
 const ALLOWED = [
-  /^panel\/(me|stats|visits|security|logout|password|smtp|smtp\/test|history|history\/\d+|backup|backup\/(restore|undo)|admins|admins\/[\w-]+(\/password)?)$/,
+  /^panel\/(me|stats|visits|security|places|logout|password|smtp|smtp\/test|history|history\/\d+|backup|backup\/(restore|undo)|admins|admins\/[\w-]+(\/password)?)$/,
   /^inclo\/(content|upload|admin\/posts|applications|donations)$/,
   /^inclo\/(admin\/posts|applications|donations)\/[\w-]+$/,
 ];

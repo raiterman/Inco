@@ -89,7 +89,7 @@ export function AddPhotos({ label, onAdd }: { label: string; onAdd: (url: string
 }
 
 /** A dropdown of icons, each one drawn next to its name. */
-export function IconPicker({ value, onChange, label }: { value: IconName; onChange: (v: IconName) => void; label: string }) {
+export function IconPicker({ value, onChange, label, names }: { names?: IconName[]; value: IconName; onChange: (v: IconName) => void; label: string }) {
   const [open, setOpen] = useState(false);
   const [find, setFind] = useState("");
   const box = useRef<HTMLDivElement>(null);
@@ -103,7 +103,7 @@ export function IconPicker({ value, onChange, label }: { value: IconName; onChan
   }, [open]);
   const name = (n: string) => (ICON_NAMES as Record<string, string>)[n] ?? n;
   const q = find.trim().toLocaleLowerCase("az");
-  const list = (Object.keys(ICON_NAMES) as IconName[]).filter((n) => !q || name(n).toLocaleLowerCase("az").includes(q) || n.includes(q));
+  const list = (names ?? (Object.keys(ICON_NAMES) as IconName[])).filter((n) => !q || name(n).toLocaleLowerCase("az").includes(q) || n.includes(q));
   return (
     <div ref={box} className="pn-field pn-icon"><b>{label}</b>
       <button type="button" className="pn-icon-now" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${name(value)}`} onClick={() => { setFind(""); setOpen(!open); }}><Icon name={value} className="real" /><span>{name(value)}</span><Icon name="caret-down" /></button>

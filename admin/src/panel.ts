@@ -4,6 +4,7 @@ import type BetterSqlite3 from 'better-sqlite3';
 import bcrypt from 'bcryptjs';
 import nodemailer from 'nodemailer';
 import { createLogs, ipOf, type Level } from './logs.js';
+import { findPlaces } from './places.js';
 import { registerBackup } from './panel-backup.js';
 
 const SESSION_HOURS = 12;
@@ -304,6 +305,7 @@ export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Dat
 
     app.post('/api/inclo/visit', (req, res) => { try { logs.visit(req); } catch (e) { console.error('[visit]', e); } res.status(204).end(); });
     app.post('/api/inclo/probe', (req, res) => { logs.audit(req, 'attack.probe', String(req.body?.path ?? ''), 'warn'); res.status(204).end(); });
+    app.get('/api/panel/places', own(async (req, res) => { res.json({ success: true, places: await findPlaces(String(req.query.q ?? '')) }); }));
     app.get('/api/panel/stats', own((req, res) => res.json({ success: true, ...logs.stats(req.query.days) })));
     app.get('/api/panel/visits', own((req, res) => res.json({ success: true, ...logs.visits(req.query) })));
     app.get('/api/panel/security', own((req, res) => res.json({ success: true, ...logs.security(req.query) })));

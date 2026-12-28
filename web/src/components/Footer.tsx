@@ -2,20 +2,19 @@
 
 import Link from "next/link";
 import { useLang } from "@/i18n/LangProvider";
-import { iconOr } from "@/lib/iconChoices";
 import { METHODS, SERVICES } from "@/lib/content";
 import { Brand } from "./Brand";
-import { Icon } from "./Icon";
 import { Cutout } from "./Cutout";
 import { SiteIcon } from "./SiteIcon";
 import { SmartLink } from "./SmartLink";
+import { Socials } from "./Socials";
 import { useBlock, useSite } from "./SiteProvider";
 
 export function Footer() {
   const { tr } = useLang();
   const { cms } = useSite();
   const links = useBlock("footerLinks");
-  const { contact, brand = {}, social } = cms;
+  const { contact, brand = {} } = cms;
 
   return (
     <>
@@ -40,13 +39,7 @@ export function Footer() {
             <div>
               <Brand />
               <p>{tr(brand.footerAbout || "Hər uşaq öz sürəti ilə böyüyür. Biz yanındayıq.")}</p>
-              {social.length > 0 && (
-                <ul className="social" data-list="socials">
-                  {social.map((s) => (
-                    <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.name}><Icon name={iconOr(s.icon, "link")} /></a></li>
-                  ))}
-                </ul>
-              )}
+              <Socials place="footer" className="social" />
             </div>
             <div><h3>{tr("Səhifələr")}</h3><ul data-list="footerLinks">{links.map((l, i) => <li key={i}><SmartLink href={l.href}>{tr(l.label)}</SmartLink></li>)}</ul></div>
             <div><h3>{tr("Xidmətlərimiz")}</h3><ul>{SERVICES.map((s) => <li key={s.id}><Link href={`/${s.slug}`}>{tr(s.title)}</Link></li>)}</ul></div>

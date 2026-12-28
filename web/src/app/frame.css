@@ -5,8 +5,9 @@
 .topline p{display:flex;align-items:center;gap:9px;margin-right:auto;color:var(--ink-soft)}
 .topline-links{display:flex;gap:32px;height:100%}.topline a{display:flex;align-items:center;gap:8px;height:100%}
 .topline a:hover,.topline a[aria-current=page]{color:var(--violet)}
+.topline-social{display:flex;gap:4px;height:100%}.topline .topline-social a{justify-content:center;width:32px}.nav-social{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;font-size:23px}.nav .nav-social a{display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:13px;background:var(--violet-soft);color:var(--violet)}
 .topline .ic{font-size:18px;color:var(--violet)}
-.topline a .ic{color:#e0457f}
+.topline-links a .ic{color:#e0457f}
 .hdr-row{display:flex;align-items:center;gap:20px;height:84px}
 .brand{display:inline-flex;align-items:center;font-size:28px;font-weight:900;letter-spacing:-.03em;flex-shrink:0;margin-right:auto}
 .nav>a,.dd>a{display:block;padding:12px 15px;font-weight:800;font-size:17px;letter-spacing:-.005em;border-radius:12px;white-space:nowrap}

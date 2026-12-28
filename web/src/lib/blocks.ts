@@ -13,6 +13,8 @@ export interface Block {
   choices?: [value: string, name: string][];
   /** A field that is only asked when another one has this value. */
   when?: Record<string, [field: string, value: string]>;
+  /** What a row has where nothing was saved yet. */
+  usual?: BlockRow;
   max?: number;
   /** May be saved with nothing in it. */
   empty?: boolean;
@@ -58,7 +60,7 @@ const PAGE: Record<string, Block> = {
   ].map(([label, href, icon]) => ({ label, href, sub: icon ? "1" : "", icon: icon ?? "star", services: href === "/xidmetler" ? "1" : "" })) },
   menuTop: { name: "Yuxarı zolaq", add: "Link əlavə et", text: "Menyunun üstündəki nazik zolağın linkləri. Telefonda menyunun sonunda görünür.", max: 5, empty: true, fields: { label: ["Ad", "tri"], href: ["Hara aparsın", "page"], accent: ["“Dəstək ol” ikonu ilə seçilsin", "flag"] }, start: [{ label: "Elanlar və bloq", href: "/elanlar", accent: "" }, { label: "Dəstək ol", href: "/destek", accent: "1" }] },
   footerLinks: { name: "Alt hissənin linkləri", add: "Link əlavə et", text: "Saytın sonundakı “Səhifələr” sütunu.", fields: { label: ["Ad", "tri"], href: ["Hara aparsın", "page"] }, start: [["/haqqimizda", "Haqqımızda"], ["/mekan", "Məkanımız"], ["/qalereya", "Qalereya"], ["/reyler", "Valideyn rəyləri"], ["/proqramlar", "Proqramlarımız"], ["/valideynler", "Valideynlər üçün"], ["/elanlar", "Elanlar və bloq"], ["/destek", "Dəstək ol"]].map(([href, label]) => ({ label, href })) },
-  socials: { name: "Sosial şəbəkələr", add: "Sosial şəbəkə əlavə et", text: "Saytın sonunda ikon kimi görünür. Linki tam yazın: https://www.instagram.com/…", max: 12, empty: true, fields: { icon: ["İkon", "icon"], name: ["Ad", "text"], url: ["Link", "link"] }, start: [] },
+  socials: { name: "Sosial şəbəkələr", add: "Sosial şəbəkə əlavə et", text: "Şəbəkəni seçin, linki və ya istifadəçi adını yazın, sonra saytın harasında görünəcəyini işarələyin.", max: 12, empty: true, usual: { header: "", footer: "1", contact: "" }, fields: { icon: ["İkon", "icon"], name: ["Ad", "text"], url: ["Link və ya istifadəçi adı", "link"], header: ["Yuxarıda (header)", "flag"], footer: ["Aşağıda (footer)", "flag"], contact: ["“Əlaqə” səhifəsində", "flag"] }, start: [] },
   formFields: { name: "Müraciət formu", add: "Sahə əlavə et", text: "Ad və telefon həmişə soruşulur, qalan sahələri özünüz qurun. Formun başlığını və düymələrini “Saytı redaktə et” bölməsində dəyişin.", max: 20, empty: true,
     fields: { id: ["", "id"], label: ["Sahənin adı", "tri"], kind: ["Növü", "choice"], options: ["Seçimlər, hər biri ayrı sətirdə", "lines"], hint: ["Sahənin içindəki nümunə (boş ola bilər)", "tri"], required: ["Doldurulması vacibdir", "flag"] },
     choices: [["text", "Qısa yazı"], ["long", "Uzun yazı"], ["number", "Rəqəm"], ["email", "E-poçt"], ["date", "Tarix"], ["choice", "Siyahıdan seçim"], ["check", "İşarə qutusu"]], when: { options: ["kind", "choice"] },
@@ -83,6 +85,11 @@ export const isFirst = (id: string) => id in FIRST;
 interface Saved { form?: { hide?: string[] }; social?: Record<string, string>; blocks?: Record<string, BlockRow[]>; donations?: Record<string, { amount?: number; hidden?: boolean; qtys?: string } | undefined>; [id: string]: unknown }
 /** The rows of a list: as saved, from an older way of saving it, or the ones the site ships with. */
 export function rowsOf(c: Saved, id: string): BlockRow[] {
+  const { usual } = BLOCKS[id];
+  const rows = savedRows(c, id);
+  return usual ? rows.map((r) => ({ ...usual, ...r })) : rows;
+}
+function savedRows(c: Saved, id: string): BlockRow[] {
   const saved = (isFirst(id) ? c[id] : c.blocks?.[id]) as BlockRow[] | undefined;
   const { start } = BLOCKS[id];
   if (saved && (saved.length || BLOCKS[id].empty)) return saved;
