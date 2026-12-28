@@ -136,5 +136,7 @@ export const ICONS = {
   "bus": [true, "\ue106"],
   "coins": [true, "\ue78e"],
   "hand-coins": [true, "\uea8c"],
+  "storefront": [true, "\ue470"],
+  "tag": [true, "\ue478"],
 } as const;
 export type IconName = keyof typeof ICONS;

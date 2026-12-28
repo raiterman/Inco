@@ -10,7 +10,7 @@ export function Icons() {
   const [icons, setIcons] = useState(content.icons);
   return (
     <>
-      <Title text="Menyu, əlaqə və düymələrdəki ikonlar. Siyahıların ikonları həmin siyahının özündə dəyişir.">Saytın ikonları</Title>
+      <Title text="Menyu, əlaqə və düymələrdəki ikonlar. Siyahıların ikonları həmin siyahının özündə dəyişir.">İkonlar</Title>
       <div className="pn-box pn-two">{(Object.keys(ICON_SLOTS) as IconSlot[]).map((slot) => <IconPicker key={slot} label={ICON_SLOTS[slot][0]} value={iconOr(icons?.[slot], ICON_SLOTS[slot][1])} onChange={(v) => setIcons({ ...icons, [slot]: v })} />)}</div>
       <SaveBar dirty={icons !== content.icons} onCancel={() => setIcons(content.icons)} onSave={() => save({ ...content, icons })} />
     </>

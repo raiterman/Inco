@@ -2,22 +2,22 @@ import type { IconName } from "@/icons/names";
 import { BLOCKS, PAGE_BLOCKS } from "@/lib/blocks";
 
 export interface Entry { id: string; name: string; icon: IconName }
-/** One row of the menu. It opens its first page; the pages under it show only while one of them is open. */
-export interface Row { name: string; icon: IconName; items: string[]; quiet?: boolean }
+/** One row of the menu. It opens its first page (or `home`); the pages under it show only while one of them is open. */
+export interface Row { name: string; icon: IconName; items: string[]; home?: string }
 
 const ENTRIES: Record<string, [name: string, icon: IconName]> = {
   overview: ["Ana səhifə", "house"],
   applications: ["Müraciətlər", "tray"],
   donations: ["İanələr", "hand-heart"],
   editor: ["Saytı redaktə et", "pencil-simple"],
-  posts: ["Yazılar", "newspaper"],
-  texts: ["Mətnlər və tərcümə", "translate"],
+  posts: ["Yazılar", "article"],
+  texts: ["Mətnlər", "translate"],
   blocks: ["Səhifə blokları", "stack"],
-  services: ["Xidmət və metodlar", "puzzle-piece"],
-  icons: ["Saytın ikonları", "sparkle"],
+  services: ["Xidmətlər", "tag"],
+  icons: ["İkonlar", "sparkle"],
   contact: ["Əlaqə və logo", "map-pin"],
   donate: ["Bank rekvizitləri", "receipt"],
-  colors: ["Saytın rəngləri", "palette"],
+  colors: ["Rənglər", "palette"],
   seo: ["Google və paylaşım", "globe-hemisphere-east"],
   mail: ["E-poçt (SMTP)", "envelope-simple"],
   admins: ["Adminlər", "users-three"],
@@ -31,25 +31,27 @@ export const MAIN: Row[] = [
   { name: "Ana səhifə", icon: "house", items: ["overview"] },
   { name: "Müraciətlər", icon: "tray", items: ["applications", "formFields"] },
   { name: "İanələr", icon: "hand-heart", items: ["donations", "packages", "donate"] },
-  { name: "Yazılar", icon: "newspaper", items: ["posts"] },
-  { name: "Komanda və rəylər", icon: "users-three", items: ["team", "leadership", "reviews"] },
-  { name: "Şəkillər", icon: "image", items: ["gallery", "rooms"] },
-  { name: "Xidmətlər", icon: "puzzle-piece", items: ["services"] },
-  { name: "Səhifə blokları", icon: "stack", items: ["blocks", ...PAGE_LISTS], quiet: true },
+  { name: "Xidmətlər", icon: "tag", items: ["services"] },
+  { name: "Komanda", icon: "user", items: ["team", "leadership", "reviews"] },
+  { name: "Yazılar", icon: "article", items: ["posts"] },
+  { name: "Qalereya", icon: "image", items: ["gallery", "rooms"] },
 ];
 export const WEBSITE: Row[] = [
-  { name: "Saytı redaktə et", icon: "pencil-simple", items: ["editor"] },
-  { name: "Menyu və linklər", icon: "list", items: ["menu", "menuTop", "footerLinks", "socials"] },
-  { name: "Mətnlər və tərcümə", icon: "translate", items: ["texts"] },
-  { name: "Görünüş", icon: "palette", items: ["colors", "icons", "seo"] },
+  { name: "Veb-sayt", icon: "storefront", items: ["editor", "blocks", "texts", "colors", "icons", "seo"], home: "blocks" },
+  { name: "Menyular", icon: "list", items: ["menu", "menuTop", "footerLinks", "socials"] },
 ];
-export const SETTINGS: Row = { name: "Ayarlar", icon: "sliders-horizontal", items: ["contact", "mail", "admins", "account", "backup"] };
+export const SETTINGS: Row = { name: "Ayarlar", icon: "gear", items: ["contact", "mail", "admins", "account", "backup"] };
 const ROWS = [...MAIN, ...WEBSITE, SETTINGS];
+/** The menu shows one row for all page lists; an open list lights that row up. */
+export const spotOf = (id: string) => (PAGE_LISTS.includes(id) ? "blocks" : id);
 
 /** A place in the panel is "section" or "section:detail". */
 export const idOf = (place: string) => place.split(":")[0];
 export const detailOf = (place: string) => place.slice(idOf(place).length + 1);
 export const entry = (id: string): Entry => ({ id, name: ENTRIES[id]?.[0] ?? BLOCKS[id]?.name ?? id, icon: ENTRIES[id]?.[1] ?? LIST_ICONS[id] ?? "article" });
-export const ALL: (Entry & { path: string })[] = ROWS.flatMap((r) => r.items.map((i) => ({ ...entry(i), path: r.name === entry(i).name ? "" : r.name })));
+export const ALL: (Entry & { path: string })[] = [
+  ...ROWS.flatMap((r) => r.items.map((i) => ({ ...entry(i), path: r.name === entry(i).name ? "" : r.name }))),
+  ...PAGE_LISTS.map((i) => ({ ...entry(i), path: entry("blocks").name })),
+];
 export const pathOf = (id: string) => ALL.find((e) => e.id === id)?.path ?? "";
 export const known = (id: string) => ALL.some((e) => e.id === id);

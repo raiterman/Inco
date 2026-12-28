@@ -26,7 +26,7 @@ export function Texts({ start = "" }: { start?: string }) {
   }, [content, find, only]);
   return (
     <>
-      <Title text="Saytdakı bütün mətnlər, düymələr və xəbərdarlıqlar. Yerini görərək dəyişmək istəyirsinizsə, “Saytı redaktə et” daha rahatdır.">Mətnlər və tərcümə</Title>
+      <Title text="Saytdakı bütün mətnlər, düymələr və xəbərdarlıqlar. Yerini görərək dəyişmək istəyirsinizsə, “Saytı redaktə et” daha rahatdır.">Mətnlər</Title>
       <div className="pn-tools">
         <label className="pn-search"><Icon name="magnifying-glass" /><input value={find} onChange={(e) => { setFind(e.target.value); setShown(PAGE); }} placeholder="Üç dildən birində axtarın" /></label>
         <Tabs items={[["all", "Hamısı"], ["missing", "Tərcüməsi yoxdur"], ["changed", "Dəyişdirilib"]]} value={only} onChange={(v) => { setOnly(v); setShown(PAGE); }} />

@@ -11,7 +11,7 @@ export function Colors() {
   const [colors, setColors] = useState(content.colors);
   return (
     <>
-      <Title text="Seçdiyiniz rəng bütün səhifələrdə dəyişir. İllüstrasiyaların rəngi dəyişmir.">Saytın rəngləri</Title>
+      <Title text="Seçdiyiniz rəng bütün səhifələrdə dəyişir. İllüstrasiyaların rəngi dəyişmir.">Rənglər</Title>
       <div className="pn-box pn-two">
         {(Object.keys(COLORS) as ColorKey[]).map((k) => {
           const now = isColor(colors?.[k]) ? colors[k] : COLORS[k][2];

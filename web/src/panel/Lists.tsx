@@ -145,6 +145,7 @@ export function Blocks() {
   return (
     <>
       <Title text="Səhifələrdəki siyahılar: əlavə edin, silin, sırasını dəyişin.">Səhifə blokları</Title>
+      <button type="button" className="pn-start" onClick={() => go("editor")}><Icon name="storefront" /><span><b>Saytı redaktə et</b><small>Səhifəni görə-görə mətnləri, şəkilləri və blokları dəyişin.</small></span><i>Redaktoru aç</i></button>
       <ul className="pn-rows">{PAGE_LISTS.map((id) => <li key={id}><button type="button" onClick={() => go(id)}><b>{BLOCKS[id].name}</b><small>{BLOCKS[id].text}</small></button><Icon name="caret-right" /></li>)}</ul>
     </>
   );
@@ -158,7 +159,7 @@ export function ServicePages({ detail }: { detail: string }) {
   const tab = part || "info";
   return (
     <>
-      <Title text="Hər xidmət səhifəsinin öz siyahıları. Başlıq, qısa mətn və şəkilləri “Saytı redaktə et” bölməsində dəyişin.">Xidmət və metodlar</Title>
+      <Title text="Hər xidmət səhifəsinin öz siyahıları. Başlıq, qısa mətn və şəkilləri “Saytı redaktə et” bölməsində dəyişin.">Xidmətlər</Title>
       <div className="pn-tools">
         <label className="pn-field"><b>Səhifə</b><select value={topic} onChange={(e) => go(`services:${e.target.value}.${BLOCKS[`${e.target.value}.${tab}`] ? tab : "info"}`)}>{ALL_TOPICS.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></label>
       </div>
