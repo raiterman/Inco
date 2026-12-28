@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { ViewTransition, type CSSProperties, type ReactNode } from "react";
 import { useLang } from "@/i18n/LangProvider";
-import type { IconName } from "@/icons/names";
 import type { Post } from "@/lib/cms";
-import { LEADERS, METHODS, POST_TYPES, STEPS, topic, type Pair, type Service } from "@/lib/content";
+import { LEADERS, METHODS, POST_TYPES, topic, type Pair, type Service } from "@/lib/content";
 import { formatDate, localized } from "@/lib/format";
+import { lookOf } from "@/lib/blocks";
+import { iconOr } from "@/lib/iconChoices";
 import type { SlotName } from "@/lib/slots";
 import { Art, Cutout, topicCutout, type CutoutName } from "./Cutout";
 import { Float } from "./Float";
 import { Icon } from "./Icon";
 import { PhotoSlot } from "./PhotoSlot";
-import { useSite } from "./SiteProvider";
+import { useBlock, usePairs, useSite } from "./SiteProvider";
 
 const tint = (color: string) => ({ "--tint": color }) as CSSProperties;
 export const COLORS = ["#2f9be0", "#43a047", "#f5a623", "#f06292", "#ab47bc", "#26a69a"];
@@ -66,55 +67,57 @@ export function PageHead({ crumbs = [], current, eyebrow, title, lead, photo, cu
   );
 }
 
-export function Steps({ items = STEPS }: { items?: Pair[] }) {
+export function Steps({ list = "steps" }: { list?: string }) {
   const { tr } = useLang();
-  return <ol className="stairs">{items.map(([t, p], i) => <li key={t} style={{ "--i": i } as CSSProperties}><div><h3>{tr(t)}</h3><p>{tr(p)}</p></div></li>)}</ol>;
+  const items = usePairs(list);
+  return <ol className="stairs" data-list={list.includes(".") ? `services:${list}` : list} style={{ "--n": items.length } as CSSProperties}>{items.map(([t, p], i) => <li key={i} style={{ "--i": i } as CSSProperties}><div><h3>{tr(t)}</h3><p>{tr(p)}</p></div></li>)}</ol>;
 }
 
-export function Statements({ items }: { items: Pair[] }) {
+export function Statements({ list }: { list: string }) {
   const { tr } = useLang();
-  return <dl className="statements">{items.map(([t, p]) => <div key={t}><dt>{tr(t)}</dt><dd>{tr(p)}</dd></div>)}</dl>;
+  return <dl className="statements" data-list={list}>{usePairs(list).map(([t, p], i) => <div key={i}><dt>{tr(t)}</dt><dd>{tr(p)}</dd></div>)}</dl>;
 }
 
-export function Trio({ items, icons }: { items: Pair[]; icons: IconName[] }) {
+export function Trio({ list }: { list: string }) {
   const { tr } = useLang();
-  return <div className="trio">{items.map(([t, p], i) => <article key={t}><Icon name={icons[i]} /><h3>{tr(t)}</h3><p>{tr(p)}</p></article>)}</div>;
+  return <div className="trio" data-list={list}>{useBlock(list).map((r, i) => <article key={i}><Icon name={iconOr(r.icon, "star")} /><h3>{tr(r.title)}</h3><p>{tr(r.text)}</p></article>)}</div>;
 }
 
 const PROMISE_ART: CutoutName[] = ["plan", "crowd", "daily", "family"];
 
-export function PromiseBlocks({ items }: { items: Pair[] }) {
+export function PromiseBlocks() {
   const { tr } = useLang();
+  const rows = useBlock("promise");
   return (
-    <div className="mosaic">
-      {items.map(([t, p], i) => (
-        <article key={t}>
-          <div><h3>{tr(t)}</h3><p>{tr(p)}</p></div>
-          <Float amount={14} className="mosaic-art"><Cutout name={PROMISE_ART[i]} sizes="(max-width: 700px) 70vw, 480px" /></Float>
+    <div className={rows.length === 4 ? "mosaic" : "mosaic any"} data-list="promise" data-n={rows.length}>
+      {rows.map((r, i) => (
+        <article key={i}>
+          <div><h3>{tr(r.title)}</h3><p>{tr(r.text)}</p></div>
+          <Float amount={14} className="mosaic-art"><Cutout name={PROMISE_ART[lookOf(r.look, i)]} sizes="(max-width: 700px) 70vw, 480px" /></Float>
         </article>
       ))}
     </div>
   );
 }
 
-export function Benefits({ items }: { items: Pair[] }) {
+export function Benefits({ list = "benefits" }: { list?: string }) {
   const { tr } = useLang();
-  return <dl className="benefits">{items.map(([t, p]) => <div key={t}><dt>{tr(t)}</dt><dd>{tr(p)}</dd></div>)}</dl>;
+  return <dl className="benefits" data-list={list}>{usePairs(list).map(([t, p], i) => <div key={i}><dt>{tr(t)}</dt><dd>{tr(p)}</dd></div>)}</dl>;
 }
 
-export function Faq({ items }: { items: Pair[] }) {
+export function Faq({ items, list }: { items: Pair[]; list: string }) {
   const { tr } = useLang();
   return (
-    <div className="faq">
+    <div className="faq" data-list={list}>
       {items.map(([q, a], i) => (
-        <details key={q} open={i === 0}><summary>{tr(q)}<Icon name="caret-down" /></summary><p>{tr(a)}</p></details>
+        <details key={i} open={i === 0}><summary>{tr(q)}<Icon name="caret-down" /></summary><p>{tr(a)}</p></details>
       ))}
     </div>
   );
 }
 
-export function FaqSection({ title, eyebrow, items, tone }: { title: string; eyebrow: string; items: Pair[]; tone?: "white" | "lilac" }) {
-  return <Section tone={tone}><div className="faq-row"><Head eyebrow={eyebrow} title={title} /><Faq items={items} /></div></Section>;
+export function FaqSection({ title, eyebrow, items, list, tone }: { title: string; eyebrow: string; items: Pair[]; list: string; tone?: "white" | "lilac" }) {
+  return <Section tone={tone}><div className="faq-row"><Head eyebrow={eyebrow} title={title} /><Faq items={items} list={list} /></div></Section>;
 }
 
 export function ServiceCard({ service: s }: { service: Service }) {
@@ -159,7 +162,7 @@ export const postColor = (type: string) => ({ event: "#f5a623", notice: "#2f9be0
 export function PostCard({ post: p, wide }: { post: Post; wide?: boolean }) {
   const { lang, tr } = useLang();
   return (
-    <Link href={`/elanlar/${p.slug}`} className={wide ? "post wide" : "post"} style={tint(postColor(p.type))}>
+    <Link href={`/elanlar/${p.slug}`} data-list="posts" className={wide ? "post wide" : "post"} style={tint(postColor(p.type))}>
       <Shared name={`photo-${p.slug}`}><PhotoSlot name={postSlot(p.type)} src={p.image} alt="" tint={postColor(p.type)} depth={0} sizes={wide ? "(max-width: 900px) 90vw, 700px" : "(max-width: 600px) 90vw, 380px"} /></Shared>
       <span>
         <span className="post-meta">{tr(POST_TYPES[p.type] ?? "Bloq")}, <time dateTime={p.date}>{formatDate(p.date, lang)}</time></span>
@@ -175,7 +178,7 @@ export function Leaders() {
   const { cms } = useSite();
   const list = cms.leadership?.length ? cms.leadership : LEADERS.map((role) => ({ name: "", role, quote: undefined, image: "" }));
   return (
-    <div className="leaders">
+    <div className="leaders" data-list="leadership">
       {list.map((l, i) => (
         <article key={i}>
           <div className="leader-art"><Art slot={i % 2 ? "leader-2" : "leader-1"} src={l.image} alt={l.name || tr(l.role)} cutout={i % 2 ? "lale" : "aysel"} sizes="(max-width: 700px) 60vw, 300px" /></div>
@@ -193,7 +196,7 @@ export function Team({ roles, max }: { roles: string[]; max: number }) {
   const { cms } = useSite();
   const list = (cms.team?.length ? cms.team : roles.map((role) => ({ name: "", role, image: "" }))).slice(0, max);
   return (
-    <ul className="lineup" style={{ "--n": Math.min(list.length, 6) } as CSSProperties}>
+    <ul className="lineup" data-list="team" style={{ "--n": Math.min(list.length, 6) } as CSSProperties}>
       {list.map((m, i) => (
         <li key={i}>
           <Art slot={`team-${(i % 8) + 1}` as SlotName} src={m.image} alt={m.name || tr(m.role)} cutout={CAST[i % CAST.length]} sizes="(max-width: 700px) 40vw, 260px" />

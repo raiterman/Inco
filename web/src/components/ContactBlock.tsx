@@ -9,6 +9,7 @@ import { applicationSchema, type Application } from "@/lib/forms";
 import { sendApplication } from "@/server/actions";
 import { Section } from "./blocks";
 import { Icon } from "./Icon";
+import { SiteIcon } from "./SiteIcon";
 import { useSite } from "./SiteProvider";
 
 const INTERESTS = ["Tam gün proqramı", ...SERVICES.map((s) => s.title), ...METHODS.map((m) => m.title), "Digər"];
@@ -67,12 +68,12 @@ export function ContactInfo() {
   const { tr } = useLang();
   const { contact } = useSite().cms;
   return (
-    <ul className="info">
-      {contact.tel && <li><Icon name="phone" /><p><b>{tr("Telefon")}</b><a href={contact.tel}>{contact.phone}</a></p></li>}
-      {contact.whatsapp && <li><Icon name="whatsapp-logo" /><p><b>WhatsApp</b><a href={contact.whatsapp}>{tr("Yazın")}</a></p></li>}
-      {contact.email && <li><Icon name="envelope-simple" /><p><b>{tr("E-poçt")}</b><a href={`mailto:${contact.email}`}>{contact.email}</a></p></li>}
-      {contact.address && <li><Icon name="map-pin" /><p><b>{tr("Ünvan")}</b>{tr(contact.address)}</p></li>}
-      <li><Icon name="clock" /><p><b>{tr("İş saatları")}</b>{tr(contact.hours)}</p></li>
+    <ul className="info" data-list="contact">
+      {contact.tel && <li><SiteIcon slot="call" /><p><b>{tr("Telefon")}</b><a href={contact.tel}>{contact.phone}</a></p></li>}
+      {contact.whatsapp && <li><SiteIcon slot="whatsapp" /><p><b>{tr("WhatsApp")}</b><a href={contact.whatsapp}>{tr("Yazın")}</a></p></li>}
+      {contact.email && <li><SiteIcon slot="mail" /><p><b>{tr("E-poçt")}</b><a href={`mailto:${contact.email}`}>{contact.email}</a></p></li>}
+      {contact.address && <li><SiteIcon slot="address" /><p><b>{tr("Ünvan")}</b>{tr(contact.address)}</p></li>}
+      <li><SiteIcon slot="hours" /><p><b>{tr("İş saatları")}</b>{tr(contact.hours)}</p></li>
     </ul>
   );
 }
@@ -98,11 +99,11 @@ export function FindUs() {
         {contact.map && <iframe src={contact.map} title={tr("Bizi tapın")} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />}
         <div>
           <p className="eyebrow">{tr("Bizi tapın")}</p>
-          <h2>inclo School</h2>
+          <h2>{tr("inclo School")}</h2>
           <ContactInfo />
           {contact.address && (
             <div className="actions">
-              <a className="btn btn-line" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(contact.address)}`}><Icon name="map-pin" />{tr("Yol tarifi")}</a>
+              <a className="btn btn-line" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(contact.address)}`}><SiteIcon slot="address" />{tr("Yol tarifi")}</a>
             </div>
           )}
         </div>

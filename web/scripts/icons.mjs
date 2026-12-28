@@ -7,7 +7,9 @@ const ICONS = {
   Fill: ["backpack", "baby", "bell-ringing", "calendar-check", "chart-line-up", "chat-circle-dots", "chat-text", "clipboard-text",
     "clock", "device-mobile", "envelope-simple", "eye", "facebook-logo", "first-aid-kit", "fork-knife", "game-controller", "gift", "hand-heart", "hand-palm",
     "hand-waving", "heart", "heartbeat", "house", "image", "instagram-logo", "lock-key", "map-pin", "moon-stars", "newspaper", "paint-brush", "phone",
-    "pill", "puzzle-piece", "quotes", "receipt", "share-network", "shield-check", "star", "sun-horizon", "target", "users-three", "waveform", "whatsapp-logo", "youtube-logo", "pencil-simple", "translate", "trash", "gear", "upload-simple", "download-simple", "sign-out", "magnifying-glass", "globe-hemisphere-east", "list-bullets", "cursor-click", "clock-counter-clockwise", "warning"],
+    "pill", "puzzle-piece", "quotes", "receipt", "share-network", "shield-check", "star", "sun-horizon", "target", "users-three", "waveform", "whatsapp-logo", "youtube-logo", "pencil-simple", "translate", "trash", "gear", "upload-simple", "download-simple", "sign-out", "magnifying-glass", "globe-hemisphere-east", "list-bullets", "cursor-click", "clock-counter-clockwise", "warning",
+    "tiktok-logo", "telegram-logo", "linkedin-logo", "squares-four", "tray", "compass", "palette", "database", "stack", "article", "sliders-horizontal",
+    "sparkle", "smiley", "user", "baby-carriage", "student", "chalkboard-teacher", "handshake", "hands-clapping", "thumbs-up", "graduation-cap", "book-open", "music-notes", "soccer-ball", "trophy", "medal", "rocket", "lightbulb", "brain", "ear", "stethoscope", "carrot", "cookie", "bed", "sun", "cloud", "rainbow", "umbrella", "flower", "leaf", "tree", "paw-print", "bird", "cat", "dog", "fish", "check-circle", "info", "question", "megaphone", "camera", "video-camera", "flag", "crown", "car", "bus", "coins", "hand-coins"],
 };
 const src = path.join(import.meta.dirname, "..", "node_modules", "@phosphor-icons", "web", "src");
 const out = path.join(import.meta.dirname, "..", "src", "icons");
@@ -25,5 +27,8 @@ for (const [weight, names] of Object.entries(ICONS)) {
   await writeFile(path.join(out, `${w}.woff2`), cut);
   console.log(`${w}: ${names.length} icons, ${(cut.length / 1024).toFixed(1)} KB`);
 }
+// The panel draws the same characters with the thin font.
+const thin = await subsetFont(await readFile(path.join(src, "regular", "Phosphor.woff2")), Object.values(table).map((t) => t.char).join(""), { targetFormat: "woff2" });
+await writeFile(path.join(out, "regular.woff2"), thin);
 const rows = Object.entries(table).map(([n, { fill, char }]) => `  "${n}": [${fill}, "\\u${char.codePointAt(0).toString(16)}"],`);
 await writeFile(path.join(out, "names.ts"), `// Written by scripts/icons.mjs. [filled, character]\nexport const ICONS = {\n${rows.join("\n")}\n} as const;\nexport type IconName = keyof typeof ICONS;\n`);

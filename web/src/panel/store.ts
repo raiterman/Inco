@@ -9,7 +9,11 @@ export interface Content {
   contact?: Record<string, string>; social?: Record<string, string>; bank?: Record<string, string>; brand?: Record<string, string>;
   strings?: Partial<Record<keyof Lang3, Record<string, string>>>;
   images?: Record<string, string>;
-  donations?: Record<string, { amount?: number; hidden?: boolean }>;
+  donations?: Record<string, { amount?: number; hidden?: boolean; qtys?: string }>;
+  icons?: Record<string, string>;
+  donate?: { amounts?: string };
+  blocks?: Record<string, Row[]>;
+  share?: { image?: string; icon?: string };
   form?: { hide?: string[] };
   seo?: Record<string, { title?: string; description?: string }>;
   svcInfo?: Record<string, Record<string, string>>;
@@ -70,7 +74,7 @@ export interface Store {
   content: Content;
   save: (next: Content, note?: string) => Promise<boolean>;
   notify: (text: string, bad?: boolean) => void;
-  go: (section: string) => void;
+  go: (place: string) => void;
 }
 export const StoreCtx = createContext<Store | null>(null);
 export const useStore = () => useContext(StoreCtx)!;

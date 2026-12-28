@@ -1,5 +1,4 @@
 import { z } from "zod";
-import options from "@/content/donations.json";
 
 const phone = z.string().trim().max(40).refine((v) => v.replace(/\D/g, "").length >= 7);
 const lang = z.enum(["az", "ru", "en"]);
@@ -18,11 +17,10 @@ export const applicationSchema = z.object({
 });
 export type Application = z.input<typeof applicationSchema>;
 
-export interface DonationOption { id: string; kind: string; amount: number; title: string; desc: string; featured?: boolean; qtys?: number[]; unit?: string }
-export const DONATION_OPTIONS: DonationOption[] = options;
+export interface DonationOption { id: string; kind: string; amount: number; title: string; desc: string; featured?: boolean; qtys?: number[] }
 
 export const donationSchema = z.object({
-  optionId: z.enum(DONATION_OPTIONS.map((o) => o.id)),
+  optionId: z.string().min(1).max(60),
   qty: z.number().int().min(1).max(100),
   amount: z.number().min(1).max(100_000),
   name: z.string().trim().max(120),
@@ -36,9 +34,20 @@ export const donationSchema = z.object({
 });
 export type Donation = z.input<typeof donationSchema>;
 
-type OwnOptions = Record<string, { amount?: number; hidden?: boolean }>;
-export const donationOptions = (own: OwnOptions = {}) =>
-  DONATION_OPTIONS.filter((o) => !own[o.id]?.hidden).map((o) => ({ ...o, amount: own[o.id]?.amount || o.amount }));
+/** "1, 4, 8" as typed in the panel. */
+export const numbers = (text: string | undefined, max: number): number[] | undefined => {
+  const list = [...new Set((text ?? "").split(/[^\d]+/).map(Number).filter((n) => n >= 1 && n <= max))].slice(0, 8);
+  return list.length ? list : undefined;
+};
+
+/** The packages as listed in the panel. */
+export const donationOptions = (rows: Record<string, unknown>[]): DonationOption[] =>
+  rows.map((r, i) => {
+    const price = Number(String(r.price ?? "").replace(",", ".").replace(/[^\d.]/g, ""));
+    const qtys = numbers(String(r.qtys ?? ""), 100);
+    const amount = price >= 1 && price <= 100_000 ? price : 0;
+    return { id: String(r.id || `p${i + 1}`), title: String(r.title ?? ""), desc: String(r.desc ?? ""), featured: Boolean(r.featured), kind: r.free || !amount ? "free" : qtys ? "qty" : "fixed", amount: amount || 50, qtys };
+  });
 
 export function donationTotal({ optionId, qty, amount }: Pick<Donation, "optionId" | "qty" | "amount">, options: DonationOption[]): number {
   const o = options.find((x) => x.id === optionId)!;

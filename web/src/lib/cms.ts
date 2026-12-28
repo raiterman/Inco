@@ -24,8 +24,12 @@ interface RawCms {
   svcInfo?: Record<string, { body?: string; body_ru?: string; body_en?: string } | undefined>;
   seo?: Record<string, { title?: string; description?: string } | undefined>;
   images?: Record<string, string>;
-  donations?: Record<string, { amount?: number; hidden?: boolean }>;
+  donations?: Record<string, { amount?: number; hidden?: boolean; qtys?: string }>;
   form?: { hide?: string[] };
+  icons?: Record<string, string>;
+  donate?: { amounts?: string };
+  blocks?: Record<string, Record<string, string>[]>;
+  share?: { image?: string; icon?: string };
   strings?: Partial<Record<"az" | "ru" | "en", Record<string, string>>>;
 }
 
@@ -78,7 +82,7 @@ function clean(raw: RawCms): Cms {
       hours: c.hours || "B.e.–Şənbə, 09:00–18:00",
       map: httpsUrl(c.mapEmbedUrl, (u) => /(^|\.)google\.[a-z.]+$|(^|\.)openstreetmap\.org$/.test(u.hostname)),
     },
-    social: ["Instagram", "Facebook", "YouTube"].flatMap((name) => {
+    social: ["Instagram", "Facebook", "YouTube", "TikTok", "Telegram", "LinkedIn"].flatMap((name) => {
       const url = httpsUrl(raw.social?.[name.toLowerCase()], (u) => u.pathname.length > 1);
       return url ? [{ name, url }] : [];
     }),

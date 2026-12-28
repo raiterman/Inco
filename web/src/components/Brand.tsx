@@ -12,7 +12,7 @@ export function Brand() {
   const logo = uploaded && uploaded !== broken ? uploaded : undefined;
   const check = (img: HTMLImageElement | null) => { if (img?.complete && !img.naturalWidth) setBroken(uploaded); };
   return (
-    <Link className={logo ? "brand has-logo" : "brand"} href="/" aria-label={tr("inclo School — ana səhifə")}>
+    <Link data-list="contact" className={logo ? "brand has-logo" : "brand"} href="/" aria-label={tr("inclo School — ana səhifə")}>
       {logo
         ? <img ref={check} src={logo} alt="" onError={() => setBroken(logo)} />
         : <><i className="brand-i" aria-hidden="true" /><span>nclo School</span></>}

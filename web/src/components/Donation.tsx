@@ -3,13 +3,14 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState } from "react";
 import { useLang } from "@/i18n/LangProvider";
-import { donationOptions, type DonationOption, donationSchema, donationTotal, type Donation } from "@/lib/forms";
+import { donationOptions, type DonationOption, donationSchema, donationTotal, numbers, type Donation } from "@/lib/forms";
 import { money } from "@/lib/format";
 import { sendDonation } from "@/server/actions";
 import { Icon } from "./Icon";
-import { useSite } from "./SiteProvider";
+import { SiteIcon } from "./SiteIcon";
+import { useBlock, useSite } from "./SiteProvider";
 
-const AMOUNTS = [20, 50, 100, 200];
+export const AMOUNTS = [20, 50, 100, 200];
 const STEPS = ["Seçim", "Məlumatlarınız", "Ödəniş"];
 type Draft = Omit<Donation, "lang" | "amount"> & { amount: string };
 
@@ -21,13 +22,13 @@ const draftFor = (id: string, options: DonationOption[]): Draft => {
 export function DonationOptions() {
   const { tr } = useLang();
   const [draft, setDraft] = useState<Draft | null>(null);
-  const options = donationOptions(useSite().cms.donations);
+  const options = donationOptions(useBlock("packages"));
   return (
     <>
-      <div className="don-grid">
+      <div className="don-grid" data-list="packages">
         {options.map((o) => (
           <article key={o.id} className={o.featured ? "tile featured" : "tile"}>
-            {o.featured && <p className="ribbon"><Icon name="star" />{tr("Ən böyük təsir")}</p>}
+            {o.featured && <p className="ribbon"><SiteIcon slot="best" />{tr("Ən böyük təsir")}</p>}
             <h3>{tr(o.title)}</h3>
             <p>{tr(o.desc)}</p>
             <p className="price">{o.kind === "free" ? <small>{tr("istənilən məbləğ")}</small> : <>{money(o.amount)}{o.kind === "qty" && <small> / {tr("1 seans")}</small>}</>}</p>
@@ -47,8 +48,8 @@ export function DonationOptions() {
 
 function DonationDialog({ draft: d, change }: { draft: Draft; change: (part: Partial<Draft>) => void }) {
   const { lang, tr } = useLang();
-  const { bank, donations } = useSite().cms;
-  const options = donationOptions(donations);
+  const { bank, donate } = useSite().cms;
+  const options = donationOptions(useBlock("packages"));
   const [step, setStep] = useState(1);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -113,7 +114,7 @@ function DonationDialog({ draft: d, change }: { draft: Draft; change: (part: Par
               )}
               {option.kind === "free" && (
                 <div className="chips"><label htmlFor="don-amount">{tr("Məbləğ (AZN)")}</label>
-                  {AMOUNTS.map((a) => <button key={a} type="button" className="choice" aria-pressed={String(a) === d.amount} onClick={() => change({ amount: String(a) })}>{a}</button>)}
+                  {(numbers(donate?.amounts, 100_000) ?? AMOUNTS).map((a) => <button key={a} type="button" className="choice" aria-pressed={String(a) === d.amount} onClick={() => change({ amount: String(a) })}>{a}</button>)}
                   <input id="don-amount" type="number" min={1} inputMode="numeric" value={d.amount} onChange={(e) => change({ amount: e.target.value })} />
                 </div>
               )}
@@ -142,12 +143,12 @@ function DonationDialog({ draft: d, change }: { draft: Draft; change: (part: Par
                 <div><dt>{tr("E-poçt")}</dt><dd>{d.email}</dd></div>
                 <div><dt>{tr("Cəmi")}</dt><dd><strong>{total}</strong></dd></div>
               </dl>
-              <div className="pay"><Icon name="receipt" /><p><b>{tr("Bank köçürməsi")}</b>{tr("Təsdiqlədikdən sonra rekvizitlər və şəxsi ödəniş kodunuz göstəriləcək.")}</p></div>
+              <div className="pay"><SiteIcon slot="pay" /><p><b>{tr("Bank köçürməsi")}</b>{tr("Təsdiqlədikdən sonra rekvizitlər və şəxsi ödəniş kodunuz göstəriləcək.")}</p></div>
             </>
           )}
           {step === 4 && (
             <div className="thanks">
-              <Icon name="heart" />
+              <SiteIcon slot="thanks" />
               <Dialog.Title>{tr("Təşəkkür edirik!")}</Dialog.Title>
               <p>{tr("Köçürmə edərkən təyinat hissəsinə bu kodu yazın, ianənizi tanıyaq:")}</p>
               <output className="code">{code}</output>

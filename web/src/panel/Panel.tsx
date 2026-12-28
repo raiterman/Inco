@@ -1,30 +1,31 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Cutout } from "@/components/Cutout";
 import { Icon } from "@/components/Icon";
-import type { IconName } from "@/icons/names";
 import { Editor } from "./Editor";
 import { Field, mayLeave } from "./fields";
+import { Brand } from "./brand";
+import { Icons } from "./Icons";
 import { Inbox } from "./Inbox";
-import { Lists } from "./Lists";
+import { ListEditor, ServicePages } from "./Lists";
+import { detailOf, idOf, known } from "./nav";
+import { Overview } from "./Overview";
 import { Posts } from "./Posts";
-import { Account, Admins, Contact, FirstAdmin, Mail, PasswordForm, Seo } from "./Settings";
+import { Account, Admins, Backups, Contact, FirstAdmin, Mail, PasswordForm, Seo } from "./Settings";
+import { ACCENTS, Frame, fromHash } from "./Shell";
+import { BLOCKS } from "@/lib/blocks";
 import { joinStrings } from "@/i18n/joined";
 import { api, StoreCtx, type Content, type Store } from "./store";
 import { Texts } from "./Texts";
 
-const SECTIONS: [string, string, IconName][] = [
-  ["inbox", "Müraciətlər", "bell-ringing"], ["editor", "Saytı redaktə et", "pencil-simple"], ["posts", "Yazılar", "newspaper"], ["lists", "Siyahılar", "list-bullets"],
-  ["texts", "Mətnlər və tərcümə", "translate"], ["contact", "Əlaqə və logo", "map-pin"], ["seo", "Google-da görünüş", "globe-hemisphere-east"], ["mail", "E-poçt (SMTP)", "envelope-simple"], ["admins", "Adminlər", "users-three"], ["account", "Hesab və ehtiyat", "gear"],
-];
 type State = "wait" | "setup" | "login" | "password" | "in";
 
 export function Panel() {
   const [state, setState] = useState<State>("wait");
   const [data, setData] = useState<{ content: Content; base: string | null } | null>(null);
-  const [section, setSection] = useState("inbox");
-  const [menu, setMenu] = useState(false);
+  const [place, setPlace] = useState("overview");
+  const [tabs, setTabs] = useState<string[]>(["overview"]);
+  const [accent, setAccent] = useState<string>(ACCENTS[0][1]);
   const [fresh, setFresh] = useState(0);
   const [toast, setToast] = useState<{ text: string; bad?: boolean } | null>(null);
 
@@ -48,7 +49,31 @@ export function Panel() {
     return () => window.removeEventListener("panel-login", out);
   }, [enter]);
 
-  const go = useCallback((id: string) => { if (!mayLeave()) return; setToast(null); setSection(id); setMenu(false); window.scrollTo(0, 0); }, []);
+  const show = useCallback((to: string) => {
+    const id = idOf(to);
+    setToast(null);
+    setPlace(to);
+    setTabs((now) => (now.includes(id) ? now : ["overview", ...now.slice(1).slice(-7), id]));
+    history.replaceState(null, "", `#${encodeURIComponent(to)}`);
+  }, []);
+  const go = useCallback((to: string) => { if (known(idOf(to)) && mayLeave()) show(to); }, [show]);
+  const close = (id: string) => {
+    const open = id === idOf(place);
+    if (open && !mayLeave()) return;
+    const rest = tabs.filter((t) => t !== id);
+    setTabs(rest);
+    if (open) show(rest[Math.max(0, tabs.indexOf(id) - 1)]);
+  };
+  useEffect(() => {
+    try { setTabs(["overview", ...(JSON.parse(localStorage.getItem("inclo_panel_tabs") ?? "[]") as string[]).filter((t) => t !== "overview" && known(t))]); } catch {}
+    const color = localStorage.getItem("inclo_panel_color");
+    if (ACCENTS.some(([, c]) => c === color)) setAccent(color!);
+    if (known(idOf(fromHash()))) show(fromHash());
+  }, [show]);
+  useEffect(() => { if (state === "in") localStorage.setItem("inclo_panel_tabs", JSON.stringify(tabs)); }, [tabs, state]);
+  useEffect(() => {
+    if (state === "in") api<{ applications: { status: string }[] }>("inclo/applications").then((r) => setFresh(r.applications.filter((f) => f.status === "Yeni").length)).catch(() => {});
+  }, [state]);
   const save = useCallback<Store["save"]>(async (content, note = "Yadda saxlandı, saytda görünür") => {
     try {
       const r = await api<{ content: Content; updatedAt: string }>("inclo/content", "PUT", { content, base: data!.base });
@@ -59,38 +84,36 @@ export function Panel() {
   }, [data, notify]);
   const store = useMemo<Store | null>(() => data && { content: data.content, save, notify, go }, [data, save, notify, go]);
 
+  const id = idOf(place);
+  const detail = detailOf(place);
   if (state === "wait") return <main className="pn-gate" aria-busy="true" />;
   if (state !== "in" || !store) return (
-    <main className="pn-gate">
+    <main className="pn-gate" style={{ "--pa": accent } as React.CSSProperties}>
       <div className="pn-card">
-        <Cutout name="hello" sizes="260px" preload />
+        <p className="pn-logo"><Brand /></p>
         {state === "setup" ? <FirstAdmin onDone={enter} /> : state === "password" ? <><h1>Yeni şifrə təyin edin</h1><p>Hazırkı şifrə asan tapılır. Panel yeni şifrədən sonra açılacaq.</p><PasswordForm first onDone={enter} /></> : <Login onDone={enter} />}
       </div>
     </main>
   );
   return (
     <StoreCtx value={store}>
-      <div className={menu ? "pn menu-open" : "pn"}>
-        <header className="pn-bar"><b>{SECTIONS.find(([id]) => id === section)![1]}</b><button type="button" aria-expanded={menu} aria-controls="pn-nav" onClick={() => setMenu(!menu)}><Icon name={menu ? "x" : "list"} /><span className="vh">Menyu</span></button></header>
-        <nav id="pn-nav" className="pn-nav" aria-label="Panel">
-          <p className="pn-logo"><i className="brand-i" aria-hidden="true" />nclo School</p>
-          {SECTIONS.map(([id, name, icon]) => <button key={id} type="button" aria-current={id === section ? "page" : undefined} onClick={() => go(id)}><Icon name={icon} />{name}{id === "inbox" && fresh > 0 && <em>{fresh}</em>}</button>)}
-          <div><a href="/" target="_blank" rel="noopener"><Icon name="eye" />Saytı aç</a><button type="button" onClick={() => { if (!mayLeave()) return; api("panel/logout", "POST").catch(() => {}); setState("login"); }}><Icon name="sign-out" />Çıxış</button></div>
-        </nav>
-        <main className={section === "editor" ? "pn-main wide" : "pn-main"}>
-          {section === "inbox" && <Inbox onCount={setFresh} />}
-          {section === "editor" && <Editor />}
-          {section === "posts" && <Posts />}
-          {section === "lists" && <Lists />}
-          {section === "texts" && <Texts />}
-          {section === "contact" && <Contact key={data!.base} />}
-          {section === "seo" && <Seo />}
-          {section === "mail" && <Mail />}
-          {section === "admins" && <Admins />}
-          {section === "account" && <Account onRestore={(content, base) => setData({ content, base })} />}
-        </main>
+      <Frame place={place} tabs={tabs} fresh={fresh} go={go} close={close} accent={accent} setAccent={(c) => { setAccent(c); localStorage.setItem("inclo_panel_color", c); }} leave={() => { if (!mayLeave()) return; api("panel/logout", "POST").catch(() => {}); setState("login"); }}>
+        {id === "overview" && <Overview onCount={setFresh} />}
+        {(id === "applications" || id === "donations") && <Inbox key={id} kind={id} onCount={setFresh} />}
+        {id === "editor" && <Editor start={detail} />}
+        {id === "posts" && <Posts />}
+        {id === "texts" && <Texts start={detail} />}
+        {id === "services" && <ServicePages detail={detail} />}
+        {BLOCKS[id] && <ListEditor id={id} />}
+        {(id === "contact" || id === "donate" || id === "form") && <Contact key={`${id}${data!.base}`} show={id} />}
+        {id === "icons" && <Icons key={data!.base} />}
+        {id === "seo" && <Seo />}
+        {id === "mail" && <Mail />}
+        {id === "admins" && <Admins />}
+        {id === "account" && <Account />}
+        {id === "backup" && <Backups onRestore={(content, base) => setData({ content, base })} />}
+      </Frame>
         {toast && <p className={toast.bad ? "pn-toast bad" : "pn-toast"} role={toast.bad ? "alert" : "status"} onClick={() => setToast(null)}><Icon name={toast.bad ? "warning" : "check"} />{toast.text}</p>}
-      </div>
     </StoreCtx>
   );
 }

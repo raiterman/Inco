@@ -8,6 +8,7 @@ import { ABOUT_LINKS, METHODS, SERVICES } from "@/lib/content";
 import { Brand } from "./Brand";
 import { Icon } from "./Icon";
 import { LanguagePicker } from "./LanguagePicker";
+import { SiteIcon } from "./SiteIcon";
 import { useSite } from "./SiteProvider";
 
 const ABOUT_PATHS = ABOUT_LINKS.map((a) => a.href);
@@ -54,9 +55,9 @@ export function Header() {
     <header ref={header} className="hdr">
       <div className="topline">
         <div className="wrap hdr-wrap">
-          <p><Icon name="clock" />{hours}</p>
+          <p data-list="contact"><SiteIcon slot="hours" />{hours}</p>
           {link("/elanlar", "Elanlar və bloq")}
-          <Link href="/destek" aria-current={path === "/destek" ? "page" : undefined}><Icon name="heart" />{tr("Dəstək ol")}</Link>
+          <Link href="/destek" aria-current={path === "/destek" ? "page" : undefined}><SiteIcon slot="support" />{tr("Dəstək ol")}</Link>
         </div>
       </div>
       <div className="wrap hdr-wrap hdr-row">
@@ -66,7 +67,7 @@ export function Header() {
           <div className={`dd ${here(ABOUT_PATHS) ?? ""}`}>
             <Link href="/haqqimizda" aria-current={path === "/haqqimizda" ? "page" : undefined}>{tr("Haqqımızda")}<Icon name="caret-down" /></Link>
             <div className="mega">
-              {ABOUT_LINKS.map((a) => <Link key={a.href} href={a.href}><Icon name={a.icon} />{tr(a.label)}</Link>)}
+              {ABOUT_LINKS.map((a) => <Link key={a.href} href={a.href}><SiteIcon slot={a.icon} />{tr(a.label)}</Link>)}
             </div>
           </div>
           {link("/proqramlar", "Proqramlarımız")}
@@ -89,7 +90,7 @@ export function Header() {
           {link("/elaqe", "Əlaqə")}
           {link("/elanlar", "Elanlar və bloq", "in-menu")}
           {link("/destek", "Dəstək ol", "in-menu nav-donate")}
-          <div className="in-menu nav-foot"><Link className="btn btn-main" href="/elaqe">{tr("Müraciət et")}</Link><p><Icon name="clock" />{hours}</p></div>
+          <div className="in-menu nav-foot"><Link className="btn btn-main" href="/elaqe">{tr("Müraciət et")}</Link><p><SiteIcon slot="hours" />{hours}</p></div>
         </nav>
         <LanguagePicker />
         <Link className="btn btn-main btn-sm hdr-cta" href="/elaqe">{tr("Müraciət et")}</Link>

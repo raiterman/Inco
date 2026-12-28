@@ -3,14 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { METHODS, PAGE_META, SERVICES } from "@/lib/content";
+import { ICON_SLOTS, iconOr, type IconSlot } from "@/lib/iconChoices";
 import { SLOTS, type SlotName } from "@/lib/slots";
-import { Picture, Tabs, Tri } from "./fields";
+import { IconPicker, Picture, Tabs, Tri } from "./fields";
+import { entry, idOf } from "./nav";
 import { textOf, useStore, withText, type Lang3 } from "./store";
 
-const PAGES = [["/", "Ana səhifə"], ...Object.entries(PAGE_META).map(([p, m]) => [`/${p}`, m.title]), ...[...SERVICES, ...METHODS].map((s) => [`/${s.slug}`, s.title])];
+export const PAGES = [["/", "Ana səhifə"], ...Object.entries(PAGE_META).map(([p, m]) => [`/${p}`, m.title]), ...[...SERVICES, ...METHODS].map((s) => [`/${s.slug}`, s.title])];
 const GROUP = "h1,h2,h3,p,a,button,li,label,dt,dd,summary,figcaption,small";
 const MARK = `@media(hover:hover){[data-slot]:hover,[data-art]:hover{outline:4px solid #ffc043;outline-offset:-4px}:is(${GROUP}):hover{outline:3px dashed #7b2ff7;outline-offset:3px;border-radius:6px}}*{cursor:pointer!important}`;
-type Picked = { texts: { key: string; value: Lang3 }[]; picture?: string; note?: string };
+type Picked = { texts: { key: string; value: Lang3 }[]; picture?: string; note?: string; place?: string; icon?: IconSlot };
 
 const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
 
@@ -35,10 +37,12 @@ export function textsAt(target: Element, seen: Map<string, string>): string[] {
   return [...all];
 }
 
-export function Editor() {
-  const { content, save } = useStore();
+const PASS = ".hero-ctl button,.need,summary";
+
+export function Editor({ start }: { start?: string }) {
+  const { content, save, go } = useStore();
   const frame = useRef<HTMLIFrameElement>(null);
-  const [page, setPage] = useState("/");
+  const [page, setPage] = useState(() => (PAGES.some(([p]) => p === start) ? start! : "/"));
   const [mode, setMode] = useState<"edit" | "walk">("edit");
   const [size, setSize] = useState<"wide" | "phone">(() => (window.innerWidth <= 640 ? "phone" : "wide"));
   const [lang, setLang] = useState<keyof Lang3>("az");
@@ -67,7 +71,7 @@ export function Editor() {
     style.media = latest.current.mode === "edit" ? "all" : "not all";
     style.id = "panel-mark";
     if (scroll.current) setTimeout(() => win.scrollTo({ top: scroll.current, behavior: "instant" }), 350);
-    const stop = (e: Event) => { if (latest.current.mode === "edit") { e.preventDefault(); e.stopImmediatePropagation(); } };
+    const stop = (e: Event) => { if (latest.current.mode === "edit" && !(e.target as Element).closest?.(PASS)) { e.preventDefault(); e.stopImmediatePropagation(); } };
     win.addEventListener("pointerdown", stop, true);
     win.addEventListener("click", (e) => {
       if (latest.current.mode !== "edit") return;
@@ -79,10 +83,15 @@ export function Editor() {
       if (hint) keys.add(hint);
       const art = under.find((x) => x.dataset?.slot || x.dataset?.art);
       const listed = art?.dataset.own !== undefined;
+      const place = target.closest<HTMLElement>("[data-list]")?.dataset.list;
+      const icon = target.closest<HTMLElement>("[data-icon]")?.dataset.icon as IconSlot | undefined;
+      if (icon) keys.clear();
       setPicked({
+        icon,
         texts: [...keys].map((key) => ({ key, value: textOf(latest.current.content, key) })),
         picture: art && !listed ? art.dataset.slot || art.dataset.art : undefined,
-        note: listed ? "Bu şəkil “Siyahılar” və ya “Yazılar” bölməsində dəyişdirilir." : !keys.size && !art ? "Burada dəyişən mətn yoxdur. Telefon, ünvan və iş saatları “Əlaqə və logo”, xəbərlər “Yazılar” bölməsindədir." : undefined,
+        place,
+        note: place && (listed || !keys.size) ? "Bu hissə öz bölməsində dəyişdirilir:" : place ? "Bu hissənin bütün məlumatı bir yerdə:" : !keys.size && !art && !icon ? "Burada dəyişən mətn yoxdur. Yanındakı mətnə və ya şəklə klikləyin." : undefined,
       });
     }, true);
   }
@@ -119,10 +128,11 @@ export function Editor() {
           {picked ? (
             <>
               <button type="button" className="pn-x" aria-label="Bağla" onClick={() => setPicked(null)}><Icon name="x" /></button>
-              <h2>{picked.texts.length ? "Mətni dəyişin" : name ? "Şəkli dəyişin" : "Seçilən hissə"}</h2>
-              {picked.note && <p className="pn-note">{picked.note}</p>}
+              <h2>{picked.icon ? "İkonu dəyişin" : picked.texts.length ? "Mətni dəyişin" : name ? "Şəkli dəyişin" : "Seçilən hissə"}</h2>
+              {picked.icon && <IconPicker label={ICON_SLOTS[picked.icon][0]} value={iconOr(content.icons?.[picked.icon], ICON_SLOTS[picked.icon][1])} onChange={(v) => store({ ...content, icons: { ...content.icons, [picked.icon!]: v } })} />}
               {picked.texts.map((t, i) => <Tri key={t.key} long={t.key.length > 60} value={t.value} onChange={(value) => setPicked({ ...picked, texts: picked.texts.map((x, n) => (n === i ? { ...x, value } : x)) })} />)}
               {picked.texts.length > 0 && <><button type="button" className="btn btn-main" disabled={busy} onClick={() => store(picked.texts.reduce((c, t) => withText(c, t.key, t.value), content))}>{busy ? "Saxlanır…" : "Yadda saxla"}</button><p className="pn-note">Eyni mətn saytın başqa yerində də varsa, orada da dəyişəcək. Boş saxlasanız, əvvəlki mətn qayıdır.</p></>}
+              {(picked.note || picked.place) && <div className="pn-goto">{picked.note && <p className="pn-note">{picked.note}</p>}{picked.place && <button type="button" className="btn btn-line" onClick={() => go(picked.place!)}><Icon name={entry(idOf(picked.place)).icon} />{entry(idOf(picked.place)).name}<Icon name="arrow-right" /></button>}</div>}
               {name && (
                 <div className="pn-photo">
                   {picked.texts.length > 0 && <h3>Bu yerdəki şəkil</h3>}

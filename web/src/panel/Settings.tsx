@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { METHODS, PAGE_META, SERVICES } from "@/lib/content";
 import { hasIban, isEmbedMap, linkUrl, mapUrl } from "@/lib/contact";
-import { DONATION_OPTIONS } from "@/lib/forms";
+import { AMOUNTS } from "@/components/Donation";
 import { Box, Field, Grow, Picture, Remove, SaveBar, Switch, Title, when } from "./fields";
 import { api, useStore, type Content } from "./store";
 
@@ -16,8 +16,10 @@ const CONTACT: [Part, string, string, string?, string?][] = [
 ];
 const EXTRA_FIELDS = [["childAge", "Uşağın yaşı"], ["interest", "Nə ilə maraqlanır"], ["message", "Mesaj"]];
 
-export function Contact() {
-  const { content, save } = useStore();
+const HEAD = { contact: ["Əlaqə və logo", "Boş qalan məlumat saytda görünmür."], donate: ["Bank rekvizitləri", "“Dəstək ol” səhifəsindəki ödəniş məlumatı."], form: ["Müraciət formu", "Ad və telefon həmişə soruşulur."] };
+
+export function Contact({ show }: { show: keyof typeof HEAD }) {
+  const { go, content, save } = useStore();
   const [c, setC] = useState<Content>(content);
   const set = (part: Part, key: string, v: string) => setC({ ...c, [part]: { ...c[part], [key]: v } });
   const hide = c.form?.hide ?? [];
@@ -30,22 +32,22 @@ export function Contact() {
   });
   return (
     <>
-      <Title text="Boş qalan məlumat saytda görünmür.">Əlaqə və logo</Title>
+      <Title text={HEAD[show][1]}>{HEAD[show][0]}</Title>
+      {show === "contact" && <>
       <Box title="Logo" text="Şəffaf fonlu PNG və ya WEBP daha yaxşı görünür. Logo yoxdursa, saytın öz logosu qalır."><Picture label="Logo" value={c.brand?.logo} empty="Saytın öz logosu görünür" onChange={(v) => set("brand", "logo", v)} /></Box>
       <Box title="Əlaqə"><div className="pn-two">{CONTACT.map(([p, k, label, ph, hint]) => <Field key={k} label={label} hint={hint} placeholder={ph} value={c[p]?.[k] ?? ""} onChange={(v) => set(p, k, k === "mapEmbedUrl" ? mapUrl(v) : v)} />)}</div>{map && !isEmbedMap(map) && <p className="pn-warn"><Icon name="warning" />Bu link xəritəni göstərmir. “Linki kopyala” yox, “Xəritəni yerləşdir” bölməsindəki HTML-i kopyalayın.</p>}</Box>
-      <Box title="Sosial şəbəkələr"><div className="pn-two">{["instagram", "facebook", "youtube"].map((k) => <Field key={k} label={k[0].toUpperCase() + k.slice(1)} placeholder={`https://www.${k}.com/…`} value={c.social?.[k] ?? ""} onChange={(v) => set("social", k, v)} />)}</div></Box>
+      <Box title="Sosial şəbəkələr"><div className="pn-two">{["instagram", "facebook", "youtube", "tiktok", "telegram", "linkedin"].map((k) => <Field key={k} label={k[0].toUpperCase() + k.slice(1)} placeholder={k === "telegram" ? "https://t.me/…" : `https://www.${k}.com/…`} value={c.social?.[k] ?? ""} onChange={(v) => set("social", k, v)} />)}</div></Box>
+      </>}
+      {show === "donate" && <>
       <Box title="Bank rekvizitləri" text="İanə edən şəxs təsdiqdən sonra bunu görür. IBAN yazılmayıbsa, rekvizitlər göstərilmir.">
         <label className="pn-field"><b>Hər məlumat ayrı sətirdə</b><Grow min={5} value={c.bank?.details ?? ""} placeholder={"Alan: …\nBank: …\nIBAN: AZ…\nVÖEN: …"} onChange={(v) => set("bank", "details", v)} /></label>
         {bank && !hasIban(bank) && <p className="pn-warn"><Icon name="warning" />IBAN tapılmadı. IBAN yazılana qədər rekvizitlər saytda görünmür.</p>}
       </Box>
-      <Box title="İanə paketləri" text="Adları və təsvirləri “Saytı redaktə et” bölməsində dəyişin.">
-        {DONATION_OPTIONS.map((o) => {
-          const own = c.donations?.[o.id] ?? {};
-          const put = (part: object) => setC({ ...c, donations: { ...c.donations, [o.id]: { ...own, ...part } } });
-          return <div key={o.id} className="pn-price"><Switch label={o.title} on={!own.hidden} onChange={(on) => put({ hidden: !on })} /><label><input type="number" min={1} aria-label={`${o.title}, məbləğ`} value={own.amount ?? o.amount} onChange={(e) => put({ amount: Number(e.target.value) || undefined })} /> AZN</label></div>;
-        })}
+      <Box title="Hazır məbləğlər" text="Paketlərin özünü “İanə paketləri” bölməsində əlavə edin, silin və dəyişin."><button type="button" className="btn btn-line" onClick={() => go("packages")}>İanə paketləri<Icon name="arrow-right" /></button>
+        <Field label="“İstənilən məbləğ” üçün hazır düymələr, AZN" hint="Vergüllə ayırın" placeholder={AMOUNTS.join(", ")} value={c.donate?.amounts ?? ""} onChange={(amounts) => setC({ ...c, donate: { amounts } })} />
       </Box>
-      <Box title="Müraciət formu" text="Ad və telefon həmişə soruşulur.">{EXTRA_FIELDS.map(([k, label]) => <Switch key={k} label={label} on={!hide.includes(k)} onChange={(on) => setC({ ...c, form: { hide: on ? hide.filter((x) => x !== k) : [...hide, k] } })} />)}</Box>
+      </>}
+      {show === "form" && <Box title="Formda soruşulsun" text="Formun yazılarını “Saytı redaktə et” və ya “Mətnlər və tərcümə” bölməsində dəyişin.">{EXTRA_FIELDS.map(([k, label]) => <Switch key={k} label={label} on={!hide.includes(k)} onChange={(on) => setC({ ...c, form: { hide: on ? hide.filter((x) => x !== k) : [...hide, k] } })} />)}</Box>}
       <SaveBar dirty={c !== content} onCancel={() => setC(content)} onSave={() => save(tidy())} />
     </>
   );
@@ -59,22 +61,24 @@ const SEO: [string, string, string, string][] = [
 
 export function Seo() {
   const { content, save } = useStore();
-  const start = content.seo ?? {};
   const [seo, setSeo] = useState(content.seo);
+  const [share, setShare] = useState(content.share);
   const [id, setId] = useState("ana");
   const [, , title, description] = SEO.find(([k]) => k === id)!;
   const own = seo?.[id] ?? {};
   const set = (k: "title" | "description", v: string) => setSeo({ ...seo, [id]: { ...own, [k]: v } });
   return (
     <>
-      <Title text="Səhifənin Google-da və paylaşılan linkdə necə görünəcəyi. Boş saxlasanız, hazırkı mətn qalır.">Google-da görünüş</Title>
+      <Title text="Səhifənin Google-da və paylaşılan linkdə necə görünəcəyi. Boş saxlasanız, hazırkı mətn qalır.">Google və paylaşım</Title>
       <Box>
         <label className="pn-field"><b>Səhifə</b><select value={id} onChange={(e) => setId(e.target.value)}>{SEO.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         <Field label="Başlıq" hint={`${(own.title || title).length} simvol, 60-a qədər yaxşıdır`} value={own.title ?? ""} placeholder={title} onChange={(v) => set("title", v)} />
         <label className="pn-field"><b>Təsvir</b><Grow min={3} value={own.description ?? ""} placeholder={description} onChange={(v) => set("description", v)} /><small>{(own.description || description).length} simvol, 160-a qədər yaxşıdır</small></label>
         <div className="pn-google"><small>inclo School</small><b>{own.title || title}</b><p>{own.description || description}</p></div>
       </Box>
-      <SaveBar dirty={seo !== content.seo} onCancel={() => setSeo(start)} onSave={() => save({ ...content, seo })} />
+      <Box title="Paylaşım şəkli" text="Sayt WhatsApp, Facebook və ya Telegram-da paylaşılanda görünür. Ən yaxşı ölçü: 1200 × 630 px"><Picture label="Şəkil" value={share?.image} empty="Saytın öz şəkli görünür" onChange={(image) => setShare({ ...share, image })} /></Box>
+      <Box title="Brauzer ikonu" text="Brauzer vərəqində saytın adının yanındakı kiçik ikon. Kvadrat PNG, ən azı 180 × 180 px"><Picture label="İkon" value={share?.icon} empty="İkon yoxdur" onChange={(icon) => setShare({ ...share, icon })} /></Box>
+      <SaveBar dirty={seo !== content.seo || share !== content.share} onCancel={() => { setSeo(content.seo); setShare(content.share); }} onSave={() => save({ ...content, seo, share })} />
     </>
   );
 }
@@ -189,15 +193,24 @@ function Backup({ onRestore }: { onRestore: (c: Content, at: string) => void }) 
   );
 }
 
-export function Account({ onRestore }: { onRestore: (c: Content, at: string) => void }) {
+export function Account() {
+  const { notify } = useStore();
+  return (
+    <>
+      <Title text="Bu, yalnız sizin hesabınızın şifrəsidir.">Şifrəm</Title>
+      <Box title="Şifrəni dəyişin"><PasswordForm onDone={() => notify("Şifrə dəyişdi. Digər cihazlardakı girişlər bağlandı.")} /></Box>
+    </>
+  );
+}
+
+export function Backups({ onRestore }: { onRestore: (c: Content, at: string) => void }) {
   const { notify } = useStore();
   const [versions, setVersions] = useState<{ id: number; saved_at: string }[]>([]);
   const load = useCallback(() => api<{ versions: typeof versions }>("panel/history").then((r) => setVersions(r.versions)).catch((e) => notify(e.message, true)), [notify]);
   useEffect(() => { load(); }, [load]);
   return (
     <>
-      <Title>Hesab və ehtiyat</Title>
-      <Box title="Şifrə"><PasswordForm onDone={() => notify("Şifrə dəyişdi. Digər cihazlardakı girişlər bağlandı.")} /></Box>
+      <Title text="Nüsxə endirin, bərpa edin və ya əvvəlki versiyaya qayıdın.">Ehtiyat nüsxə</Title>
       <Backup onRestore={(c, at) => { onRestore(c, at); load(); }} />
       <Box title="Əvvəlki versiyalar" text="Səhv dəyişiklik etmisinizsə, məzmunu geri qaytarın. Yazılara və müraciətlərə toxunmur.">
         {versions.length ? <ul className="pn-rows">{versions.map((v) => <li key={v.id}><b>{when(v.saved_at)}</b><Remove icon="clock-counter-clockwise" label="Bu versiyaya qayıt" yes="Bəli, qayıt" no="Ləğv et" onYes={async () => { try { const r = await api<{ content: Content; updatedAt: string }>(`panel/history/${v.id}`, "POST"); onRestore(r.content, r.updatedAt); notify("Məzmun geri qaytarıldı"); load(); } catch (e) { notify((e as Error).message, true); } }} /></li>)}</ul> : <p className="pn-note">İkinci dəfə yadda saxlayandan sonra burada görünəcək.</p>}
@@ -281,7 +294,7 @@ export function Admins() {
         ))}
       </ul>
       <Box title="Yeni admin" text="Müvəqqəti şifrəni panel özü yaradır.">
-        <form className="pn-stack" onSubmit={async (e) => { e.preventDefault(); if (await run("panel/admins", "POST", p)) { setP(PERSON); window.scrollTo({ top: 0 }); } }}>
+        <form className="pn-stack" onSubmit={async (e) => { e.preventDefault(); if (await run("panel/admins", "POST", p)) { setP(PERSON); document.querySelector(".pn-main")?.scrollTo({ top: 0 }); } }}>
           <PersonFields value={p} onChange={setP} />
           <button type="submit" className="btn btn-main"><Icon name="plus" />Admin əlavə et</button>
         </form>

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/i18n/LangProvider";
+import { lookOf } from "@/lib/blocks";
 import { SLIDES } from "@/lib/content";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/motion";
 import { HeroArt } from "./HeroArt";
 import { Icon } from "./Icon";
-import { useSite } from "./SiteProvider";
+import { useBlock } from "./SiteProvider";
 
 const INTERVAL = 8000;
 
@@ -17,29 +18,20 @@ function Words({ text }: { text: string }) {
 
 export function Hero() {
   const { tr } = useLang();
-  const { slides: fromCms } = useSite().cms;
   const [current, setCurrent] = useState(0);
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
   const root = useRef<HTMLElement>(null);
 
-  const slides = SLIDES.map((s, i) => {
-    const c = fromCms?.[i];
-    return {
-      ...s,
-      eyebrow: c?.eyebrow || s.eyebrow,
-      title: [c?.title, c?.accent].filter(Boolean).join(" ") || s.title,
-      lead: c?.lead || s.lead,
-      image: c?.image,
-    };
-  });
+  const slides = useBlock("slides").map((s, i) => { const look = lookOf(s.look, i); return { eyebrow: s.eyebrow, title: s.title, lead: s.lead, image: s.image, look, color: SLIDES[look].color }; });
+  const count = slides.length;
   const go = (n: number) => setCurrent((n + slides.length) % slides.length);
 
   useEffect(() => {
-    if (held || stopped || !window.matchMedia(MOTION_OK).matches) return;
-    const t = setTimeout(() => setCurrent((c) => (c + 1) % SLIDES.length), INTERVAL);
+    if (count < 2 || held || stopped || !window.matchMedia(MOTION_OK).matches) return;
+    const t = setTimeout(() => setCurrent((c) => (c + 1) % count), INTERVAL);
     return () => clearTimeout(t);
-  }, [current, held, stopped]);
+  }, [current, held, stopped, count]);
 
   useGSAP(() => {
     gsap.matchMedia().add(MOTION_OK, () => {
@@ -52,7 +44,8 @@ export function Hero() {
     <section
       ref={root}
       className="hero"
-      data-slide={current}
+      data-slide={slides[current].look}
+      data-list="slides"
       aria-roledescription="carousel"
       onMouseEnter={() => setHeld(true)}
       onMouseLeave={() => setHeld(false)}
@@ -66,7 +59,7 @@ export function Hero() {
             return (
               <div key={i} className={i === current ? "slide on" : "slide"} aria-hidden={i !== current}>
                 <div className="slide-text">
-                  <p className="eyebrow">{tr(s.eyebrow)}</p>
+                  {s.eyebrow && <p className="eyebrow">{tr(s.eyebrow)}</p>}
                   <Title className="display"><Words text={tr(s.title)} /></Title>
                   <p className="lead">{tr(s.lead)}</p>
                   <div className="actions">
@@ -74,12 +67,12 @@ export function Hero() {
                     <Link className="btn btn-line" href="/xidmetler">{tr("Xidmətlərə baxın")}</Link>
                   </div>
                 </div>
-                <HeroArt index={i} on={i === current} src={s.image} tint={s.color} />
+                <HeroArt index={s.look} first={i === 0} on={i === current} src={s.image} tint={s.color} />
               </div>
             );
           })}
         </div>
-        <div className="hero-ctl">
+        {count > 1 && <div className="hero-ctl">
           <button type="button" className="arr" aria-label={tr("Əvvəlki slayd")} onClick={() => go(current - 1)}><Icon name="caret-left" /></button>
           <button type="button" className="arr" aria-label={tr("Növbəti slayd")} onClick={() => go(current + 1)}><Icon name="caret-right" /></button>
           <button type="button" className="arr" aria-label={tr(stopped ? "Slaydları davam etdir" : "Slaydları dayandır")} onClick={() => setStopped(!stopped)}>
@@ -87,10 +80,10 @@ export function Hero() {
           </button>
           <div className="dots" role="group" aria-label={tr("Slayd seçimi")}>
             {slides.map((s, i) => (
-              <button key={i} type="button" aria-label={tr(s.eyebrow)} aria-current={i === current} onClick={() => go(i)} />
+              <button key={i} type="button" aria-label={tr(s.eyebrow || s.title)} aria-current={i === current} onClick={() => go(i)} />
             ))}
           </div>
-        </div>
+        </div>}
       </div>
     </section>
   );

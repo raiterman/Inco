@@ -7,6 +7,7 @@ import { METHODS, SERVICES } from "@/lib/content";
 import { Brand } from "./Brand";
 import { Icon } from "./Icon";
 import { Cutout } from "./Cutout";
+import { SiteIcon } from "./SiteIcon";
 import { useSite } from "./SiteProvider";
 
 const PAGES = [["/haqqimizda", "Haqqımızda"], ["/mekan", "Məkanımız"], ["/qalereya", "Qalereya"], ["/reyler", "Valideyn rəyləri"],
@@ -26,8 +27,8 @@ export function Footer() {
             <p className="lead">{tr(brand.ctaSub || "Müraciət edin, sizə zəng edək.")}</p>
             <div className="actions">
               <Link className="btn btn-main" href="/elaqe">{tr("Müraciət et")}</Link>
-              {contact.whatsapp && <a className="btn btn-line" href={contact.whatsapp}><Icon name="whatsapp-logo" />WhatsApp</a>}
-              {contact.tel && <a className="btn btn-line" href={contact.tel}><Icon name="phone" />{tr("Zəng edin")}</a>}
+              {contact.whatsapp && <a className="btn btn-line" href={contact.whatsapp}><SiteIcon slot="whatsapp" />{tr("WhatsApp")}</a>}
+              {contact.tel && <a className="btn btn-line" href={contact.tel}><SiteIcon slot="call" />{tr("Zəng edin")}</a>}
             </div>
           </div>
           <div className="cta-art"><Cutout name="aysel" sizes="220px" /><Cutout name="kid4" sizes="150px" /><Cutout name="kamran" sizes="220px" /></div>
@@ -41,7 +42,7 @@ export function Footer() {
               <Brand />
               <p>{tr(brand.footerAbout || "Hər uşaq öz sürəti ilə böyüyür. Biz yanındayıq.")}</p>
               {social.length > 0 && (
-                <ul className="social">
+                <ul className="social" data-list="contact">
                   {social.map((s) => (
                     <li key={s.name}><a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.name}><Icon name={`${s.name.toLowerCase()}-logo` as IconName} /></a></li>
                   ))}
@@ -53,7 +54,7 @@ export function Footer() {
             <div>
               <h3>{tr("Metodlarımız")}</h3><ul>{METHODS.map((m) => <li key={m.id}><Link href={`/${m.slug}`}>{tr(m.title)}</Link></li>)}</ul>
               <h3>{tr("Əlaqə")}</h3>
-              <ul>
+              <ul data-list="contact">
                 {contact.phone && <li><a href={contact.tel}>{contact.phone}</a></li>}
                 {contact.email && <li><a href={`mailto:${contact.email}`}>{contact.email}</a></li>}
                 {contact.address && <li>{tr(contact.address)}</li>}
@@ -61,13 +62,13 @@ export function Footer() {
               </ul>
             </div>
           </div>
-          <div className="fbottom">© {new Date().getFullYear()} inclo School. {tr("Bütün hüquqlar qorunur.")}</div>
+          <div className="fbottom">© {new Date().getFullYear()} <span>{tr("inclo School")}</span>. <span>{tr("Bütün hüquqlar qorunur.")}</span></div>
         </div>
       </footer>
       {(contact.whatsapp || contact.tel) && (
-        <div className="fab">
-          {contact.tel && <a className="btn btn-main fab-call" href={contact.tel} aria-label={tr("Zəng edin")}><Icon name="phone" /></a>}
-          {contact.whatsapp && <a className="btn btn-wa" href={contact.whatsapp} aria-label={tr("WhatsApp ilə yazın")}><Icon name="whatsapp-logo" /><span>WhatsApp</span></a>}
+        <div className="fab" data-list="contact">
+          {contact.tel && <a className="btn btn-main fab-call" href={contact.tel} aria-label={tr("Zəng edin")}><SiteIcon slot="call" /></a>}
+          {contact.whatsapp && <a className="btn btn-wa" href={contact.whatsapp} aria-label={tr("WhatsApp ilə yazın")}><SiteIcon slot="whatsapp" /><span>{tr("WhatsApp")}</span></a>}
         </div>
       )}
     </>

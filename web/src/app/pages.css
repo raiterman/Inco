@@ -1,5 +1,5 @@
 .ic{font-style:normal;font-weight:400;line-height:1;font-size:1.2em;flex-shrink:0;display:inline-block;user-select:none;-webkit-font-smoothing:antialiased}
-.ic-bold{font-family:var(--icon-bold)}
+.subnav .ic-bold{color:var(--violet)}.ic-bold{font-family:var(--icon-bold)}
 .ic-fill{font-family:var(--icon-fill)}
 .lang-wait body{visibility:hidden;animation:show 0s 2s forwards}
 @keyframes show{to{visibility:visible}}

@@ -2,42 +2,29 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Box, Remove, Tabs, Title, when } from "./fields";
-import { hasIban, waDigits } from "@/lib/contact";
-import { api, useStore, type Content } from "./store";
+import { Box, Remove, Title, when } from "./fields";
+import { waDigits } from "@/lib/contact";
+import { api, useStore } from "./store";
 
 type Form = { id: string; status: string; created_at: string; phone: string; message: string; lang: string } & Record<string, string | number>;
 const STATUS = { applications: ["Yeni", "Əlaqə saxlanıldı", "Qəbul edildi", "Bağlandı"], donations: ["Yeni", "Ödənildi", "Hesabat göndərildi", "Ləğv edildi"] };
 
-function missing(c: Content, mail: boolean): [string, string][] {
-  const has = (v?: string) => Boolean(v) && !/X{2,}|yazılacaq|AZ00/i.test(v!);
-  return ([
-    [has(c.contact?.phone), "Telefon nömrəsi", "contact"], [has(c.contact?.whatsapp), "WhatsApp", "contact"], [has(c.contact?.address), "Ünvan", "contact"],
-    [has(c.contact?.email), "E-poçt ünvanı", "contact"], [hasIban(c.bank?.details ?? "") && has(c.bank?.details), "İanə üçün bank rekvizitləri (IBAN)", "contact"],
-    [((c.team as { name?: string }[]) ?? []).some((m) => m.name), "Komandanın adları", "lists"], [Boolean((c.reviews as unknown[])?.length), "Valideyn rəyləri", "lists"],
-    [mail, "Müraciətlər e-poçtunuza gəlsin", "mail"],
-  ] as [boolean, string, string][]).filter(([ok]) => !ok).map(([, t, to]) => [t, to]);
-}
-
-export function Inbox({ onCount }: { onCount: (n: number) => void }) {
-  const { content, notify, go } = useStore();
-  const [tab, setTab] = useState<keyof typeof STATUS>("applications");
-  const [forms, setForms] = useState<Record<keyof typeof STATUS, Form[]> | null>(null);
-  const [mail, setMail] = useState(true);
+export function Inbox({ kind: tab, onCount }: { kind: keyof typeof STATUS; onCount: (n: number) => void }) {
+  const { notify } = useStore();
+  const [forms, setForms] = useState<Form[] | null>(null);
   const [find, setFind] = useState("");
 
   useEffect(() => {
-    Promise.all([api<{ applications: Form[] }>("inclo/applications"), api<{ donations: Form[] }>("inclo/donations"), api<{ smtp: { enabled: boolean } }>("panel/smtp")])
-      .then(([a, d, m]) => { setForms({ applications: a.applications, donations: d.donations }); setMail(m.smtp.enabled); })
-      .catch((e) => notify(e.message, true));
-  }, [notify]);
-  useEffect(() => { if (forms) onCount([...forms.applications, ...forms.donations].filter((f) => f.status === "Yeni").length); }, [forms, onCount]);
+    api<Record<string, Form[]>>(`inclo/${tab}`).then((r) => setForms(r[tab])).catch((e) => notify(e.message, true));
+  }, [notify, tab]);
+  const fresh = forms?.filter((f) => f.status === "Yeni").length ?? 0;
+  useEffect(() => { if (forms && tab === "applications") onCount(fresh); }, [forms, fresh, tab, onCount]);
 
-  const list = (forms?.[tab] ?? []).filter((f) => !find || Object.values(f).join(" ").toLocaleLowerCase("az").includes(find.toLocaleLowerCase("az")));
+  const list = (forms ?? []).filter((f) => !find || Object.values(f).join(" ").toLocaleLowerCase("az").includes(find.toLocaleLowerCase("az")));
   const act = async (f: Form, status?: string) => {
     try {
       await api(`inclo/${tab}/${f.id}`, status ? "PATCH" : "DELETE", status ? { status } : undefined);
-      setForms({ ...forms!, [tab]: status ? forms![tab].map((x) => (x === f ? { ...f, status } : x)) : forms![tab].filter((x) => x !== f) });
+      setForms(status ? forms!.map((x) => (x === f ? { ...f, status } : x)) : forms!.filter((x) => x !== f));
     } catch (e) { notify((e as Error).message, true); }
   };
 
@@ -49,18 +36,10 @@ export function Inbox({ onCount }: { onCount: (n: number) => void }) {
     URL.revokeObjectURL(url);
   }
 
-  const todo = missing(content, mail);
-  const fresh = (k: keyof typeof STATUS) => forms?.[k].filter((f) => f.status === "Yeni").length || "";
   return (
     <>
-      <Title>Müraciətlər</Title>
-      {forms && todo.length > 0 && (
-        <details className="pn-todo"><summary><Icon name="warning" />Saytda {todo.length} məlumat çatışmır<Icon name="caret-down" /></summary>
-          <ul>{todo.map(([t, to]) => <li key={t}><button type="button" onClick={() => go(to)}>{t}<Icon name="arrow-right" /></button></li>)}</ul>
-        </details>
-      )}
+      <Title text={forms ? `${fresh} yeni, cəmi ${forms.length}` : undefined}>{tab === "applications" ? "Müraciətlər" : "İanələr"}</Title>
       <div className="pn-tools">
-        <Tabs items={[["applications", `Müraciətlər ${fresh("applications")}`], ["donations", `İanələr ${fresh("donations")}`]]} value={tab} onChange={setTab} />
         <label className="pn-search"><Icon name="magnifying-glass" /><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ad və ya telefon axtar" /></label>
         {list.length > 0 && <button type="button" className="btn btn-line btn-sm" onClick={download}><Icon name="download-simple" />Excel üçün</button>}
       </div>

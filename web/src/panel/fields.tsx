@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Cutout } from "@/components/Cutout";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/icons/names";
+import { ICON_NAMES } from "@/lib/iconChoices";
 import { upload, useStore, type Lang3 } from "./store";
 
 const unsaved = new Set<object>();
@@ -82,6 +83,36 @@ export function AddPhotos({ label, onAdd }: { label: string; onAdd: (url: string
         setLeft(0);
       }} />
     </label>
+  );
+}
+
+/** A dropdown of icons, each one drawn next to its name. */
+export function IconPicker({ value, onChange, label }: { value: IconName; onChange: (v: IconName) => void; label: string }) {
+  const [open, setOpen] = useState(false);
+  const [find, setFind] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", away);
+    box.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", away); };
+  }, [open]);
+  const name = (n: string) => (ICON_NAMES as Record<string, string>)[n] ?? n;
+  const q = find.trim().toLocaleLowerCase("az");
+  const list = (Object.keys(ICON_NAMES) as IconName[]).filter((n) => !q || name(n).toLocaleLowerCase("az").includes(q) || n.includes(q));
+  return (
+    <div ref={box} className="pn-field pn-icon"><b>{label}</b>
+      <button type="button" className="pn-icon-now" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${name(value)}`} onClick={() => { setFind(""); setOpen(!open); }}><Icon name={value} className="real" /><span>{name(value)}</span><Icon name="caret-down" /></button>
+      {open && (
+        <div className="pn-icon-list">
+          <label className="pn-search"><Icon name="magnifying-glass" /><input autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder="İkon axtar…" aria-label="İkon axtar" /></label>
+          <ul role="listbox" aria-label={label}>{list.map((n) => <li key={n} role="option" aria-selected={n === value}><button type="button" title={name(n)} onClick={() => { onChange(n); setOpen(false); }}><Icon name={n} className="real" /><span>{name(n)}</span></button></li>)}</ul>
+          {!list.length && <p className="pn-note">Heç nə tapılmadı.</p>}
+        </div>
+      )}
+    </div>
   );
 }
 

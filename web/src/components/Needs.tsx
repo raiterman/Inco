@@ -2,19 +2,21 @@
 
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLang } from "@/i18n/LangProvider";
-import { NEEDS, topic } from "@/lib/content";
+import { topic } from "@/lib/content";
+import type { SlotName } from "@/lib/slots";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/motion";
 import Link from "next/link";
 import { Icon } from "./Icon";
 import { Cutout, topicCutout } from "./Cutout";
-import { useSite } from "./SiteProvider";
+import { useBlock, useSite } from "./SiteProvider";
 
 export function Needs() {
   const { tr } = useLang();
   const meta = useSite().cms.svcMeta;
+  const NEEDS = useBlock("needs").map((n) => ({ title: n.title, text: n.text, links: n.links.split(",").filter((id) => id && topic(id as SlotName)) as SlotName[] }));
   const [active, setActive] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const need = NEEDS[active];
+  const need = NEEDS[active] ?? NEEDS[0];
 
   const panel = useRef<HTMLDivElement>(null);
   const shown = useRef(active);
@@ -37,11 +39,11 @@ export function Needs() {
   }
 
   return (
-    <div className="needs">
+    <div className="needs" data-list="needs">
       <div className="needs-tabs" role="tablist" aria-label={tr("Uşağınızın ehtiyacı nədir?")} onKeyDown={onKey}>
         {NEEDS.map((n, i) => (
           <button
-            key={n.title}
+            key={i}
             ref={(el) => { tabs.current[i] = el; }}
             type="button"
             role="tab"
@@ -56,16 +58,16 @@ export function Needs() {
           </button>
         ))}
       </div>
-      <div ref={panel} id="need-panel" role="tabpanel" aria-labelledby={`need-${active}`} className="needs-panel" style={{ "--tint": topic(need.links[0]).color } as CSSProperties}>
+      <div ref={panel} id="need-panel" role="tabpanel" aria-labelledby={`need-${active}`} className="needs-panel" style={{ "--tint": topic(need.links[0] ?? "x-aba").color } as CSSProperties}>
         <p className="needs-text">{tr(need.text)}</p>
-        <p className="needs-over">{tr("Tövsiyə olunan xidmətlər")}</p>
+        {need.links.length > 0 && <p className="needs-over">{tr("Tövsiyə olunan xidmətlər")}</p>}
         <div className="needs-links">
           {need.links.map((id) => {
             const s = topic(id);
             return <Link key={id} href={`/${s.slug}`} className="btn btn-white">{tr(meta?.[id]?.title || s.title)}<Icon name="arrow-right" /></Link>;
           })}
         </div>
-        <Cutout key={active} name={topicCutout(need.links[0])} sizes="(max-width: 700px) 70vw, 420px" className="needs-art" />
+        <Cutout key={active} name={topicCutout(need.links[0] ?? "x-aba")} sizes="(max-width: 700px) 70vw, 420px" className="needs-art" />
       </div>
     </div>
   );

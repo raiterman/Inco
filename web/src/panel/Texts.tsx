@@ -5,21 +5,23 @@ import { Icon } from "@/components/Icon";
 import { EXTRA } from "@/i18n/extra";
 import used from "@/i18n/used.json";
 import { SaveBar, Tabs, Title, Tri } from "./fields";
-import { textOf, useStore, withText, type Lang3 } from "./store";
+import { textOf, useStore, withText, type Content, type Lang3 } from "./store";
 
 const PAGE = 30;
 const KEYS = [...new Set([...used, ...Object.keys(EXTRA)])];
 
-export function Texts() {
+export const textKeys = (c: Content) => [...new Set([...Object.values(c.strings ?? {}).flatMap((m) => Object.keys(m ?? {})), ...KEYS])];
+
+export function Texts({ start = "" }: { start?: string }) {
   const { content, save } = useStore();
-  const [find, setFind] = useState("");
+  const [find, setFind] = useState(start);
   const [only, setOnly] = useState<"all" | "missing" | "changed">("all");
   const [shown, setShown] = useState(PAGE);
   const [edits, setEdits] = useState<Record<string, Lang3>>({});
   const rows = useMemo(() => {
     const own = Object.values(content.strings ?? {}).flatMap((m) => Object.keys(m ?? {}));
     const q = find.trim().toLocaleLowerCase("az");
-    return [...new Set([...own, ...KEYS])].map((key) => ({ key, value: textOf(content, key) }))
+    return textKeys(content).map((key) => ({ key, value: textOf(content, key) }))
       .filter(({ key, value }) => (only === "all" || (only === "missing" ? !value.ru || !value.en : own.includes(key))) && (!q || `${value.az}\n${value.ru}\n${value.en}`.toLocaleLowerCase("az").includes(q)));
   }, [content, find, only]);
   return (

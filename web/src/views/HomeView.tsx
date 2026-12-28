@@ -10,10 +10,11 @@ import { Needs } from "@/components/Needs";
 import { Page } from "@/components/Page";
 import { PhotoSlot } from "@/components/PhotoSlot";
 import { Services } from "@/components/Services";
-import { useSite } from "@/components/SiteProvider";
+import { useBlock, usePairs, useSite } from "@/components/SiteProvider";
 import { useLang } from "@/i18n/LangProvider";
+import type { CSSProperties } from "react";
 import type { Post } from "@/lib/cms";
-import { BENEFITS, FACTS, FAQS, PROMISE, TRUST } from "@/lib/content";
+import { FAQS } from "@/lib/content";
 import { galleryShots } from "@/lib/gallery";
 
 const HOME_ROLES = ["Direktor", "ABA terapevt", "Loqoped", "Psixoloq"];
@@ -21,6 +22,8 @@ const HOME_ROLES = ["Direktor", "ABA terapevt", "Loqoped", "Psixoloq"];
 export function HomeView({ posts }: { posts: Post[] }) {
   const { tr } = useLang();
   const { cms } = useSite();
+  const facts = useBlock("facts");
+  const trust = usePairs("trust");
 
   const shots = galleryShots(cms.gallery).slice(0, 4);
   const room = (i: number, className: string) => {
@@ -38,8 +41,8 @@ export function HomeView({ posts }: { posts: Post[] }) {
       <Hero />
 
       <div className="facts-floor">
-        <dl className="wrap facts">
-          {(cms.facts?.length ? cms.facts : FACTS).map((f) => <div key={f.label}><dt>{tr(f.label)}</dt><dd>{tr(f.value)}</dd></div>)}
+        <dl className={facts.length === 4 ? "wrap facts" : "wrap facts any"} data-list="facts" style={{ "--n": facts.length } as CSSProperties}>
+          {facts.map((f, i) => <div key={i}><dt>{tr(f.label)}</dt><dd>{tr(f.value)}</dd></div>)}
         </dl>
       </div>
 
@@ -52,13 +55,13 @@ export function HomeView({ posts }: { posts: Post[] }) {
           <div>
             <h2><span className="over">{tr("Haqqımızda")} </span>{tr("Autizm və uşaq inkişafı mərkəzi")}</h2>
             <p className="lead">{tr("Inclo School — hər uşağın fərqliliyinin dəyər gördüyü, potensialının kəşf edildiyi və inkişafının dəstəkləndiyi bir məkandır.")}</p>
-            <ul className="points">{TRUST.slice(0, 2).map(([t, p]) => <li key={t}><h3>{tr(t)}</h3><p>{tr(p)}</p></li>)}</ul>
+            <ul className="points" data-list="trust">{trust.slice(0, 2).map(([t, p], i) => <li key={i}><h3>{tr(t)}</h3><p>{tr(p)}</p></li>)}</ul>
             <div className="actions"><Link className="btn btn-line" href="/haqqimizda">{tr("Ətraflı")}</Link></div>
           </div>
         </div>
       </Section>
 
-      <Section tone="white"><Head eyebrow="Bizim vədimiz" title="Premium qayğı, hər gün" /><PromiseBlocks items={PROMISE} /></Section>
+      <Section tone="white"><Head eyebrow="Bizim vədimiz" title="Premium qayğı, hər gün" /><PromiseBlocks /></Section>
 
       <Services head={<Head eyebrow="Xidmətlərimiz" title="Terapiya istiqamətləri" sub="Hər xidmətin öz səhifəsi var: nəyi inkişaf etdirir, kimlər üçündür, necə keçir." more={{ href: "/xidmetler", label: "Bütün xidmətlər" }} />} />
 
@@ -72,16 +75,16 @@ export function HomeView({ posts }: { posts: Post[] }) {
           <p className="lead">{tr("Uşağınız bütün günü mütəxəssislərin yanında, fərdi plan üzrə keçirir.")}</p>
           <div className="actions"><Link className="btn btn-white" href="/proqramlar">{tr("Günün rejiminə baxın")}</Link></div>
         </div>
-        <Benefits items={BENEFITS} />
+        <Benefits />
       </Band>
 
-      <Section><div className="aside"><Head eyebrow="Niyə inclo" title="Bizə niyə güvənirlər" /><Statements items={TRUST} /></div></Section>
+      <Section><div className="aside"><Head eyebrow="Niyə inclo" title="Bizə niyə güvənirlər" /><Statements list="trust" /></div></Section>
       <Section><Head eyebrow="Rəhbərlik" title="Peşəkar komanda" /><Leaders /></Section>
       <Section tone="white"><Head eyebrow="Komandamız" title="Uşağınızın dostları" more={{ href: "/haqqimizda", label: "Haqqımızda" }} /><Team roles={HOME_ROLES} max={8} /></Section>
 
       {shots.length > 0 && <Section>
         <Head eyebrow="Məkanımız" title="Uşaq üçün qurulmuş məkan" more={{ href: "/qalereya", label: "Qalereya" }} />
-        {shots.length < 4 ? <div className="gal3">{shots.map((_, i) => room(i, "room"))}</div> : <div className="rooms">
+        {shots.length < 4 ? <div className="gal3" data-list="gallery">{shots.map((_, i) => room(i, "room"))}</div> : <div className="rooms" data-list="gallery">
           <Float amount={-24}>{room(0, "room tall")}</Float>
           <Float amount={36} className="rooms-mid">{room(1, "room")}{room(2, "room")}</Float>
           <Float amount={-24}>{room(3, "room tall")}</Float>
@@ -93,7 +96,7 @@ export function HomeView({ posts }: { posts: Post[] }) {
         {posts.length ? <div className="news lead-first">{posts.map((p, i) => <PostCard key={p.slug} post={p} wide={i === 0} />)}</div> : <p className="sub">{tr("Hələ elan yoxdur.")}</p>}
       </Section>
 
-      <FaqSection eyebrow="Soruşursunuz" title="Tez-tez verilən suallar" items={cms.faqs?.length ? cms.faqs.map((f) => [f.q, f.a]) : FAQS} />
+      <FaqSection eyebrow="Soruşursunuz" title="Tez-tez verilən suallar" list="faqs" items={cms.faqs?.length ? cms.faqs.map((f) => [f.q, f.a]) : FAQS} />
     </Page>
   );
 }

@@ -28,7 +28,7 @@ const STAGES: Piece[][] = [
   ],
 ];
 
-export function HeroArt({ index, on, src, tint }: { index: number; on: boolean; src?: string; tint: string }) {
+export function HeroArt({ index, first, on, src, tint }: { index: number; first: boolean; on: boolean; src?: string; tint: string }) {
   const { real } = useSite();
   const stage = useRef<HTMLDivElement>(null);
   const slot = `hero-${index + 1}` as SlotName;
@@ -53,12 +53,12 @@ export function HeroArt({ index, on, src, tint }: { index: number; on: boolean; 
     });
   }, { scope: stage, dependencies: [on, photo], revertOnUpdate: true });
 
-  if (photo) return <div className="stage-photo"><PhotoSlot name={slot} src={src} tint={tint} preload={index === 0} sizes="(max-width: 900px) 90vw, 560px" /></div>;
+  if (photo) return <div className="stage-photo"><PhotoSlot name={slot} src={src} tint={tint} preload={first} sizes="(max-width: 900px) 90vw, 560px" /></div>;
   return (
     <div ref={stage} className="stage" data-slot={slot} aria-hidden="true">
       {STAGES[index].map((p, i) => (
         <div key={i} className="piece-at" style={{ left: `${p.x}%`, "--y": p.y, width: `${p.w}%` } as CSSProperties}>
-          <div className="piece-in"><Cutout name={p.name} preload={index === 0} sizes={`(max-width: 900px) ${p.w}vw, ${Math.round(p.w * 7.2)}px`} className={p.drift ? "drift" : ""} /></div>
+          <div className="piece-in"><Cutout name={p.name} preload={first} sizes={`(max-width: 900px) ${p.w}vw, ${Math.round(p.w * 7.2)}px`} className={p.drift ? "drift" : ""} /></div>
         </div>
       ))}
     </div>

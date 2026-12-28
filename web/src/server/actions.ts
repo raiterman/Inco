@@ -3,6 +3,7 @@
 import { randomInt } from "node:crypto";
 import { headers } from "next/headers";
 import { ADMIN_URL, getCms } from "@/lib/cms";
+import { rowsOf } from "@/lib/blocks";
 import { applicationSchema, donationOptions, donationSchema, donationTotal } from "@/lib/forms";
 
 async function send(route: string, body: object): Promise<boolean> {
@@ -38,7 +39,7 @@ export async function sendDonation(input: unknown): Promise<{ ok: true; code: st
   const d = parsed.data;
   const code = paymentCode();
   if (d.website) return { ok: true, code };
-  const options = donationOptions((await getCms()).donations);
+  const options = donationOptions(rowsOf((await getCms()) as unknown as Parameters<typeof rowsOf>[0], "packages"));
   const option = options.find((o) => o.id === d.optionId);
   if (!option) return { ok: false };
   const message = [

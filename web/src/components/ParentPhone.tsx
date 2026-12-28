@@ -2,15 +2,14 @@
 
 import { useRef } from "react";
 import { useLang } from "@/i18n/LangProvider";
-import type { IconName } from "@/icons/names";
-import { FEED } from "@/lib/content";
+import { iconOr } from "@/lib/iconChoices";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/motion";
 import { Icon } from "./Icon";
-
-const ICONS: IconName[] = ["house", "heartbeat", "chat-circle-dots", "fork-knife", "pill", "clipboard-text"];
+import { useBlock } from "./SiteProvider";
 
 export function ParentPhone() {
   const { tr } = useLang();
+  const feed = useBlock("feed");
   const root = useRef<HTMLDivElement>(null);
   useGSAP(() => {
     gsap.matchMedia().add(MOTION_OK, () => {
@@ -18,9 +17,9 @@ export function ParentPhone() {
     });
   }, { scope: root });
   return (
-    <div ref={root} className="phone">
+    <div ref={root} className="phone" data-list="feed">
       <div className="phone-top"><b>{tr("Bu gün")}</b><span>{tr("Nümunə")}</span></div>
-      <ol>{FEED.map(([time, text], i) => <li key={time}><Icon name={ICONS[i]} /><div><time>{time}</time><p>{tr(text)}</p></div></li>)}</ol>
+      <ol>{feed.map(({ icon, time, text }, i) => <li key={i}><Icon name={iconOr(icon, "house")} /><div><time>{time}</time><p>{tr(text)}</p></div></li>)}</ol>
     </div>
   );
 }

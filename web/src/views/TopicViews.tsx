@@ -7,10 +7,11 @@ import { Band } from "@/components/Band";
 import { Cutout, topicCutout } from "@/components/Cutout";
 import { Icon } from "@/components/Icon";
 import { Page } from "@/components/Page";
+import { SiteIcon } from "@/components/SiteIcon";
 import { PhotoSlot } from "@/components/PhotoSlot";
-import { useSite } from "@/components/SiteProvider";
+import { useBlock, usePairs, useSite } from "@/components/SiteProvider";
 import { useLang } from "@/i18n/LangProvider";
-import { BENEFITS, EXTRA_FAQ, methodBySlug, SERVICES, serviceBySlug, SESSION, TIPS, topic, type Method, type Service } from "@/lib/content";
+import { methodBySlug, SERVICES, serviceBySlug, topic, type Method, type Service } from "@/lib/content";
 import { localized } from "@/lib/format";
 import { galleryShots } from "@/lib/gallery";
 
@@ -23,8 +24,8 @@ function Intro({ item, eyebrow, parent }: { item: Service | Method; eyebrow: str
     <PageHead crumbs={[parent]} current={title} eyebrow={eyebrow} title={title} lead={own?.intro || item.intro} photo={item.id} src={own?.image} color={item.color} cutout={topicCutout(item.id)}>
       <div className="actions">
         <Link className="btn btn-main" href="/elaqe">{tr("Qiymətləndirməyə yazılın")}</Link>
-        {contact.tel && <a className="btn btn-line" href={contact.tel}><Icon name="phone" />{tr("Zəng edin")}</a>}
-        {contact.whatsapp && <a className="btn btn-line" href={contact.whatsapp}><Icon name="whatsapp-logo" />WhatsApp</a>}
+        {contact.tel && <a className="btn btn-line" href={contact.tel}><SiteIcon slot="call" />{tr("Zəng edin")}</a>}
+        {contact.whatsapp && <a className="btn btn-line" href={contact.whatsapp}><SiteIcon slot="whatsapp" />{tr("WhatsApp")}</a>}
       </div>
     </PageHead>
   );
@@ -52,13 +53,15 @@ function MoreInfo({ item }: { item: Service | Method }) {
   );
 }
 
-function BuildsAndWho({ title, builds, who }: { title: string; builds: string[]; who: string[] }) {
+function BuildsAndWho({ title, id }: { title: string; id: string }) {
   const { tr } = useLang();
+  const builds = useBlock(`${id}.builds`);
+  const who = useBlock(`${id}.who`);
   return (
     <Section tone="lilac">
       <div className="two">
-        <div><h2>{tr(title)}</h2><ul className="ticks">{builds.map((b) => <li key={b}>{tr(b)}</li>)}</ul></div>
-        <div><h2>{tr("Kimlər üçündür")}</h2><ul className="ticks who">{who.map((w) => <li key={w}>{tr(w)}</li>)}</ul></div>
+        <div><h2>{tr(title)}</h2><ul className="ticks" data-list={`services:${id}.builds`}>{builds.map((b, i) => <li key={i}>{tr(b.title)}</li>)}</ul></div>
+        <div><h2>{tr("Kimlər üçündür")}</h2><ul className="ticks who" data-list={`services:${id}.who`}>{who.map((w, i) => <li key={i}>{tr(w.title)}</li>)}</ul></div>
       </div>
     </Section>
   );
@@ -70,12 +73,15 @@ export function ServiceView({ slug }: { slug: string }) {
   const { tr } = useLang();
   const s = serviceBySlug(slug)!;
   const shots = galleryShots(useSite().cms.gallery).slice(0, 3);
+  const session = usePairs("session");
+  const faq = usePairs(`${s.id}.faq`);
+  const extra = usePairs("extraFaq");
   const others = COMPARED.filter((id) => id !== s.id).slice(0, 3).map((id) => topic(id) as Service);
   return (
     <Page>
       <Intro item={s} eyebrow="Xidmətlərimiz" parent={{ href: "/xidmetler", label: "Xidmətlərimiz" }} />
       <MoreInfo item={s} />
-      <BuildsAndWho title={s.buildsTitle} builds={s.builds} who={s.who} />
+      <BuildsAndWho title={s.buildsTitle} id={s.id} />
       <Section><Head eyebrow="Metodlarımız" title="İşlətdiyimiz metodlar" /><MethodCards ids={s.methods} /></Section>
       <Section tone="white">
         <Head eyebrow="Xidmətlərin fərqi" title="Terapiya istiqamətləri" />
@@ -91,29 +97,29 @@ export function ServiceView({ slug }: { slug: string }) {
       <Section tone="white">
         <div className="session">
           <div><Head eyebrow="Bir seans necə keçir" title={s.title} /><Cutout name={topicCutout(s.id)} sizes="(max-width: 900px) 80vw, 420px" /></div>
-          <ol className="line">{SESSION.map(([t, p]) => <li key={t}><h3>{tr(t)}</h3><p>{tr(p)}</p></li>)}</ol>
+          <ol className="line" data-list="session">{session.map(([t, p], i) => <li key={i}><h3>{tr(t)}</h3><p>{tr(p)}</p></li>)}</ol>
         </div>
       </Section>
       <Section tone="lilac">
         <Head eyebrow="Valideyn üçün məsləhətlər" title="Evdə də davam edir" sub="Seans qeydlərini valideyn platformasında görürsünüz, mütəxəssis evdə davam etdirmək üçün tapşırıqlar verir." />
-        <Trio items={TIPS} icons={["heart", "house", "star"]} />
+        <Trio list="tips" />
       </Section>
       <Band>
         <div>
           <h2><span className="over">{tr("Niyə inclo-nu seçməli")} </span>{tr(s.title)}</h2>
           <div className="actions"><Link className="btn btn-white" href="/elaqe">{tr("Qiymətləndirməyə yazılın")}</Link></div>
         </div>
-        <Benefits items={BENEFITS} />
+        <Benefits />
       </Band>
       {shots.length > 0 && <Section tone="white">
         <Head eyebrow="Məkanımız" title="Uşaq üçün qurulmuş məkan" />
-        <div className="gal3">
+        <div className="gal3" data-list="gallery">
           {shots.map((g, i) => (
             <figure key={i} className="room"><PhotoSlot name={g.slot} src={g.image} alt={tr(g.caption)} tint={s.color} sizes="(max-width: 760px) 90vw, 400px" depth={0.1} />{g.caption && <figcaption>{tr(g.caption)}</figcaption>}</figure>
           ))}
         </div>
       </Section>}
-      <FaqSection eyebrow="Tez-tez verilən suallar" title={s.title} items={[...s.faq, ...EXTRA_FAQ]} />
+      <FaqSection eyebrow="Tez-tez verilən suallar" title={s.title} list={`services:${s.id}.faq`} items={[...faq, ...extra]} />
       <Section tone="white">
         <Head eyebrow="Digər xidmətlər" title="Terapiya istiqamətləri" more={{ href: "/xidmetler", label: "Bütün xidmətlər" }} />
         <ServiceGrid items={others} />
@@ -125,17 +131,19 @@ export function ServiceView({ slug }: { slug: string }) {
 
 export function MethodView({ slug }: { slug: string }) {
   const m = methodBySlug(slug)!;
+  const faq = usePairs(`${m.id}.faq`);
+  const extra = usePairs("extraFaq");
   return (
     <Page>
       <Intro item={m} eyebrow={m.text} parent={{ href: "/metodlar", label: "Metodlarımız" }} />
       <MoreInfo item={m} />
-      <BuildsAndWho title={m.principlesTitle} builds={m.principles} who={m.who} />
-      <Section><Head eyebrow="inclo-da necə keçir" title={m.title} /><Steps items={m.steps} /></Section>
+      <BuildsAndWho title={m.principlesTitle} id={m.id} />
+      <Section><Head eyebrow="inclo-da necə keçir" title={m.title} /><Steps list={`${m.id}.steps`} /></Section>
       <Section tone="white">
         <Head eyebrow="Hansı xidmətlərdə işlədilir" title={m.title} more={{ href: "/xidmetler", label: "Bütün xidmətlər" }} />
         <ServiceGrid items={m.used.map((id) => topic(id) as Service)} />
       </Section>
-      <FaqSection eyebrow="Tez-tez verilən suallar" title={m.title} items={[...m.faq, EXTRA_FAQ[0]]} tone="lilac" />
+      <FaqSection eyebrow="Tez-tez verilən suallar" title={m.title} list={`services:${m.id}.faq`} items={[...faq, ...extra.slice(0, 1)]} tone="lilac" />
       <ContactBlock interest={m.title} source={m.id} />
     </Page>
   );

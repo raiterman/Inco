@@ -11,12 +11,13 @@ import { Float } from "@/components/Float";
 import { Icon } from "@/components/Icon";
 import { Needs } from "@/components/Needs";
 import { Page } from "@/components/Page";
+import { SiteIcon } from "@/components/SiteIcon";
 import { ParentPhone } from "@/components/ParentPhone";
 import { PhotoSlot } from "@/components/PhotoSlot";
-import { useSite } from "@/components/SiteProvider";
+import { useBlock, usePairs, useSite } from "@/components/SiteProvider";
 import { useLang } from "@/i18n/LangProvider";
 import type { FullPost, Post } from "@/lib/cms";
-import { ABOUT_LINKS, BENEFITS, DAY, DAY_NOTES, DONATE, EXTRA_FAQ, FAQS, LETTER, METHODS, PARENT_TOPICS, PLATFORM, POST_TYPES, PROMISE, ROLES, ROOMS, SAFETY, SERVICES, TIPS, topic, TRUST, type Pair, type Service } from "@/lib/content";
+import { ABOUT_LINKS, FAQS, METHODS, PARENT_TOPICS, POST_TYPES, ROLES, ROOMS, SERVICES, topic, type Pair, type Service } from "@/lib/content";
 import { formatDate, localized } from "@/lib/format";
 import { galleryShots, sampleSlot } from "@/lib/gallery";
 
@@ -27,7 +28,7 @@ function AboutNav({ current }: { current: string }) {
   return (
     <div className="wrap">
       <nav className="subnav" aria-label={tr("Haqqımızda")}>
-        {ABOUT_LINKS.map((a) => <Link key={a.href} href={a.href} aria-current={a.href === current ? "page" : undefined}><Icon name={a.icon} />{tr(a.label)}</Link>)}
+        {ABOUT_LINKS.map((a) => <Link key={a.href} href={a.href} aria-current={a.href === current ? "page" : undefined}><SiteIcon slot={a.icon} />{tr(a.label)}</Link>)}
       </nav>
     </div>
   );
@@ -35,19 +36,18 @@ function AboutNav({ current }: { current: string }) {
 
 export function AboutView() {
   const { tr } = useLang();
-  const own = useSite().cms.about?.letter?.split(/\n\n+/).filter(Boolean);
-  const letter = own?.length ? own.map((text) => ({ text, kind: LETTER.find((l) => l.text === text)?.kind ?? "p" })) : LETTER;
+  const letter = useBlock("letter");
   return (
     <Page>
       <PageHead current="Haqqımızda" eyebrow="Haqqımızda" title="Biz kimik?" lead="Inclo School — hər uşağın fərqliliyinin dəyər gördüyü, potensialının kəşf edildiyi və inkişafının dəstəkləndiyi bir məkandır." cutout="crowd" photo="hero-2" color="#7b2ff7" />
       <AboutNav current="/haqqimizda" />
       <Section tone="white">
-        <div className="letter">
-          {letter.map((l) => (l.kind === "quote" ? <blockquote key={l.text}>{tr(l.text)}</blockquote> : <p key={l.text}>{tr(l.text)}</p>))}
+        <div className="letter" data-list="letter">
+          {letter.map((l, i) => (l.quote ? <blockquote key={i}>{tr(l.text)}</blockquote> : <p key={i}>{tr(l.text)}</p>))}
         </div>
       </Section>
-      <Section><Head eyebrow="Bizim vədimiz" title="Premium qayğı, hər gün" /><PromiseBlocks items={PROMISE} /></Section>
-      <Section tone="white"><div className="aside"><Head eyebrow="Niyə inclo" title="Bizə niyə güvənirlər" /><Statements items={TRUST} /></div></Section>
+      <Section><Head eyebrow="Bizim vədimiz" title="Premium qayğı, hər gün" /><PromiseBlocks /></Section>
+      <Section tone="white"><div className="aside"><Head eyebrow="Niyə inclo" title="Bizə niyə güvənirlər" /><Statements list="trust" /></div></Section>
       <Section><Head eyebrow="Rəhbərlik" title="Peşəkar komanda" /><Leaders /></Section>
       <Section tone="white"><Head eyebrow="Komandamız" title="Uşağınızın dostları" /><Team roles={ROLES} max={24} /></Section>
     </Page>
@@ -63,7 +63,7 @@ export function RoomsView() {
       <PageHead crumbs={[ABOUT]} current="Məkanımız" eyebrow="Haqqımızda" title="Məkanımız" lead="Hər otaq uşağın rahatlığı və təhlükəsizliyi düşünülərək qurulub." cutout="room" photo="gallery-1" color="#ab47bc" />
       <AboutNav current="/mekan" />
       <Section tone="white">
-        <div className="places">
+        <div className="places" data-list="rooms">
           {rooms.map((r, i) => (
             <article key={i} style={{ "--tint": COLORS[i % COLORS.length] } as CSSProperties}>
               <PhotoSlot name={sampleSlot(r.title) ?? "gallery-1"} src={r.image} alt={tr(r.title)} tint={COLORS[i % COLORS.length]} sizes="(max-width: 900px) 90vw, 600px" depth={0.14} />
@@ -87,7 +87,7 @@ export function GalleryView() {
       <AboutNav current="/qalereya" />
       <Section tone="white">
         {!items.length && <p className="sub">{tr("Tezliklə burada fotolar olacaq.")}</p>}
-        <div className="masonry">
+        <div className="masonry" data-list="gallery">
           {items.map((g, i) => (
             <Float key={i} amount={[-14, 26, -14][i % 3]}>
               <figure className="room">
@@ -111,7 +111,7 @@ export function ReviewsView() {
       <AboutNav current="/reyler" />
       {reviews.length > 0 && (
         <Section tone="white">
-          <div className="reviews">{reviews.map((r, i) => <figure key={i} className="tile"><Icon name="quotes" /><blockquote>{tr(r.text)}</blockquote><figcaption>{r.author}</figcaption></figure>)}</div>
+          <div className="reviews" data-list="reviews">{reviews.map((r, i) => <figure key={i} className="tile"><SiteIcon slot="quote" /><blockquote>{tr(r.text)}</blockquote><figcaption>{r.author}</figcaption></figure>)}</div>
         </Section>
       )}
       <Section>
@@ -126,20 +126,21 @@ export function ReviewsView() {
 
 export function ProgramView() {
   const { tr } = useLang();
+  const day = useBlock("day");
   return (
     <Page>
       <PageHead current="Proqramlarımız" eyebrow="Proqramımız" title="Tam gün proqramı" lead="Uşağınız bütün günü mütəxəssislərin yanında, fərdi plan üzrə keçirir." cutout="climb" photo="hero-3" color="#43a047" />
       <Section tone="white">
         <Head eyebrow="Proqramın faydaları" title="Bir proqramda hər şey" />
-        <Benefits items={BENEFITS} />
+        <Benefits />
         <p className="sub note">{tr("Qiymət və boş yerlər üçün bizə yazın.")}</p>
       </Section>
       <Section>
         <div className="day">
-          <div className="day-head"><Head eyebrow="Tam gün belə keçir" title="Günümüz" sub="Nümunə rejimdir." /><p className="seen"><Icon name="eye" />{tr("Valideyn platformada görür")}</p></div>
-          <ol className="line">
-            {DAY.map(([time, title, text, seen]) => (
-              <li key={time}><time>{time}</time><h3>{tr(title)}</h3><p>{tr(text)}</p>{seen && <span className="seen"><Icon name="eye" />{tr(seen)}</span>}</li>
+          <div className="day-head"><Head eyebrow="Tam gün belə keçir" title="Günümüz" sub="Nümunə rejimdir." /><p className="seen"><SiteIcon slot="seen" />{tr("Valideyn platformada görür")}</p></div>
+          <ol className="line" data-list="day">
+            {day.map(({ time, title, text, seen }, i) => (
+              <li key={i}><time>{time}</time><h3>{tr(title)}</h3><p>{tr(text)}</p>{seen && <span className="seen"><SiteIcon slot="seen" />{tr(seen)}</span>}</li>
             ))}
           </ol>
         </div>
@@ -148,7 +149,7 @@ export function ProgramView() {
         <div>
           <h2><span className="over">{tr("Valideyn platforması")} </span>{tr("Siz işdə olanda da övladınızın yanındasınız")}</h2>
           <p className="lead">{tr("Gün ərzində qeydlər telefonunuza gəlir.")}</p>
-          <Benefits items={DAY_NOTES} />
+          <Benefits list="dayNotes" />
         </div>
         <ParentPhone />
       </Band>
@@ -214,8 +215,9 @@ function PostList({ posts, empty }: { posts: Post[]; empty: string }) {
 export function ParentsView({ posts }: { posts: Post[] }) {
   const { tr } = useLang();
   const { cms } = useSite();
+  const extra = usePairs("extraFaq");
   const [subject, setSubject] = useState("all");
-  const faqs: Pair[] = cms.faqs?.length ? cms.faqs.map((f) => [f.q, f.a]) : [...FAQS, EXTRA_FAQ[0], EXTRA_FAQ[2]];
+  const faqs: Pair[] = cms.faqs?.length ? cms.faqs.map((f) => [f.q, f.a]) : [...FAQS, ...[extra[0], extra[2]].filter(Boolean)];
   return (
     <Page>
       <PageHead current="Valideynlər üçün" eyebrow="Valideynlər üçün" title="Övladınız etibarlı əllərdədir" lead="Gün ərzində nə baş verdiyini bilirsiniz, hər sualınıza cavab alırsınız." cutout="parent" photo="hero-4" color="#f06292" />
@@ -225,18 +227,18 @@ export function ParentsView({ posts }: { posts: Post[] }) {
           <div>
             <h2><span className="over">{tr("Valideyn platforması")} </span>{tr("Övladınızın günü ovcunuzun içində")}</h2>
             <p className="lead">{tr("Platformaya telefonunuzdan daxil olursunuz və uşağınızın gününü addım-addım görürsünüz.")}</p>
-            <Benefits items={PLATFORM} />
+            <Benefits list="platform" />
           </div>
         </div>
       </Section>
-      <Section tone="lilac"><div className="aside"><Head eyebrow="Təhlükəsizlik" title="Sizə söz veririk" /><Statements items={SAFETY} /></div></Section>
-      <Section tone="white"><Head eyebrow="Valideyn üçün məsləhətlər" title="Evdə də davam edir" /><Trio items={TIPS} icons={["heart", "house", "star"]} /></Section>
+      <Section tone="lilac"><div className="aside"><Head eyebrow="Təhlükəsizlik" title="Sizə söz veririk" /><Statements list="safety" /></div></Section>
+      <Section tone="white"><Head eyebrow="Valideyn üçün məsləhətlər" title="Evdə də davam edir" /><Trio list="tips" /></Section>
       <Section>
         <Head eyebrow="Oxuyun" title="Materiallar" sub="Sizin üçün faydalı məsləhətlər və cavablar." />
         {posts.some((p) => p.topic) && <Filters label="Mövzu" value={subject} onChange={setSubject} options={[["all", "Bütün mövzular"], ...PARENT_TOPICS.map((t): [string, string] => [t, t])]} />}
         <PostList posts={posts.filter((p) => subject === "all" || p.topic === subject)} empty="Bu mövzuda hələ material yoxdur." />
       </Section>
-      <FaqSection eyebrow="Soruşursunuz" title="Tez-tez verilən suallar" items={faqs} tone="white" />
+      <FaqSection eyebrow="Soruşursunuz" title="Tez-tez verilən suallar" list="faqs" items={faqs} tone="white" />
     </Page>
   );
 }
@@ -259,7 +261,7 @@ export function PostView({ post }: { post: FullPost }) {
   const color = postColor(post.type);
   return (
     <Page>
-      <article className="reader">
+      <article className="reader" data-list="posts">
         <Link className="btn btn-line btn-sm" href="/elanlar"><Icon name="arrow-left" />{tr("Elanlar və bloq")}</Link>
         <p className="post-meta">{tr(POST_TYPES[post.type] ?? "Bloq")}, <time dateTime={post.date}>{formatDate(post.date, lang)}</time></p>
         <h1 className="display">{localized(post, "title", lang)}</h1>
@@ -286,9 +288,9 @@ export function DonateView() {
     <Page>
       <PageHead current="Dəstək ol" eyebrow="Dəstək olun" title="Bir uşağın gələcəyinə töhfə verin" lead="İanənizin nəyə gedəcəyini özünüz seçirsiniz, nəticəsi barədə isə e-poçtla hesabat alırsınız." cutout="gift" photo="hero-1" color="#f06292" />
       <Section tone="white"><Head eyebrow="Nəyə dəstək olmaq istəyirsiniz" title="İanənin təyinatını seçin" sub="Hər variantın nəyə xərclənəcəyi əvvəlcədən bəllidir." /><DonationOptions /></Section>
-      <Section><Head eyebrow="Şəffaflıq" title="Hər manatın hesabı var" sub="İanə edərkən e-poçtunuzu yazırsınız. Bütün qəbz və hesabatlar ora göndərilir." /><Steps items={DONATE.steps} /></Section>
-      <Section tone="lilac"><Head eyebrow="Pulsuz da kömək edə bilərsiniz" title="Başqa yollar" /><Trio items={DONATE.other} icons={["gift", "hand-heart", "share-network"]} /></Section>
-      <FaqSection eyebrow="Suallar" title="İanə haqqında" items={DONATE.faq} tone="white" />
+      <Section><Head eyebrow="Şəffaflıq" title="Hər manatın hesabı var" sub="İanə edərkən e-poçtunuzu yazırsınız. Bütün qəbz və hesabatlar ora göndərilir." /><Steps list="donateSteps" /></Section>
+      <Section tone="lilac"><Head eyebrow="Pulsuz da kömək edə bilərsiniz" title="Başqa yollar" /><Trio list="donateOther" /></Section>
+      <FaqSection eyebrow="Suallar" title="İanə haqqında" list="donateFaq" items={usePairs("donateFaq")} tone="white" />
     </Page>
   );
 }
