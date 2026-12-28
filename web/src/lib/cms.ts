@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { joinStrings } from "@/i18n/joined";
 import { hasIban, waDigits } from "./contact";
 import { withSlugs } from "./slug";
 
@@ -67,6 +68,7 @@ function clean(raw: RawCms): Cms {
   const bankLines = (raw.bank?.details ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !/X{3,}|AZ00|Yazılacaq|:\s*0+$/i.test(l));
   return {
     ...raw,
+    strings: joinStrings(raw.strings),
     contact: {
       phone,
       tel: phone && `tel:${phone.replace(/[^+\d]/g, "")}`,

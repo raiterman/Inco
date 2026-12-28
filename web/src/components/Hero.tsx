@@ -25,12 +25,10 @@ export function Hero() {
 
   const slides = SLIDES.map((s, i) => {
     const c = fromCms?.[i];
-    const ownTitle = c?.title || c?.accent;
     return {
       ...s,
       eyebrow: c?.eyebrow || s.eyebrow,
-      title: ownTitle ? c?.title ?? "" : s.title,
-      accent: ownTitle ? c?.accent ?? "" : s.accent,
+      title: [c?.title, c?.accent].filter(Boolean).join(" ") || s.title,
       lead: c?.lead || s.lead,
       image: c?.image,
     };
@@ -65,12 +63,11 @@ export function Hero() {
         <div className="slides">
           {slides.map((s, i) => {
             const Title = i === 0 ? "h1" : "h2";
-            const title = `${tr(s.title)} ${tr(s.accent)}`;
             return (
               <div key={i} className={i === current ? "slide on" : "slide"} aria-hidden={i !== current}>
                 <div className="slide-text">
                   <p className="eyebrow">{tr(s.eyebrow)}</p>
-                  <Title className="display"><Words text={title} /></Title>
+                  <Title className="display"><Words text={tr(s.title)} /></Title>
                   <p className="lead">{tr(s.lead)}</p>
                   <div className="actions">
                     <Link className="btn btn-main" href="/elaqe">{tr("Bizimlə danışın")}</Link>

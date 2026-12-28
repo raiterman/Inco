@@ -15,7 +15,7 @@
 
 @property --wall{syntax:"<color>";inherits:true;initial-value:#e2d6fd}
 @property --floor{syntax:"<color>";inherits:true;initial-value:#c3a9f8}
-.hero{position:relative;--wall:#e2d6fd;--floor:#c5acf9;background:linear-gradient(var(--wall) calc(100% - 176px),#fff 0,#fff calc(100% - 166px),var(--floor) 0);transition:--wall .9s,--floor .9s;overflow:clip}
+.hero{position:relative;--wall:#e2d6fd;--floor:#c5acf9;background:linear-gradient(var(--wall) calc(100% - 170px),var(--floor) 0);transition:--wall .9s,--floor .9s;overflow:clip}
 .hero[data-slide="1"]{--wall:#cbe7f8;--floor:#93cbef}
 .hero[data-slide="2"]{--wall:#fde4ae;--floor:#f9c95f}
 .hero[data-slide="3"]{--wall:#fcd6e1;--floor:#f6a5be}
@@ -49,7 +49,7 @@
   .hdr-row{height:72px}
 }
 @media (max-width:900px){
-  .hero{background:linear-gradient(var(--wall) calc(100% - 210px),#fff 0,#fff calc(100% - 202px),var(--floor) 0)}
+  .hero{background:linear-gradient(var(--wall) calc(100% - 206px),var(--floor) 0)}
   .hero .wrap{padding-top:34px;padding-bottom:42px}
   .slide{grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;align-content:space-between}
   .slide-text{padding-bottom:0;align-self:start}

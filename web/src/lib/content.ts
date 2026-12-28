@@ -61,10 +61,10 @@ export const ROLES = site.roles;
 export const DONATE = { steps: pairs(site.donate.steps), other: pairs(site.donate.other), faq: pairs(site.donate.faq) };
 
 export const SLIDES = [
-  { eyebrow: "Fərdi terapiya", title: "Hər uşağa öz yolu ilə:", accent: "fərdi terapiya planı", lead: "Terapiya uşağın yaşına deyil, indiki bacarıqlarına və ehtiyaclarına görə qurulur.", color: "#7b2ff7", detail: "#f5a623" },
-  { eyebrow: "Peşəkar komanda", title: "Bir uşaq ətrafında", accent: "bir komanda", lead: "ABA terapevt, loqoped, erqoterapevt, psixoloq və müəllim eyni plan üzərində işləyir.", color: "#2f9be0", detail: "#f06292" },
-  { eyebrow: "Hərtərəfli inkişaf proqramı", title: "Ünsiyyətdən", accent: "müstəqilliyə qədər", lead: "Tam gün proqramında terapiya, təhsil və gündəlik həyat bacarıqları bir yerdədir.", color: "#43a047", detail: "#7b2ff7" },
-  { eyebrow: "Ailəyə dəstək", title: "Valideyn hər addımda", accent: "yanımızdadır", lead: "Uşağınızın gününü valideyn platformasından izləyir, nəticələri birlikdə müzakirə edirik.", color: "#f06292", detail: "#2f9be0" },
+  { eyebrow: "Fərdi terapiya", title: "Hər uşağa öz yolu ilə: fərdi terapiya planı", lead: "Terapiya uşağın yaşına deyil, indiki bacarıqlarına və ehtiyaclarına görə qurulur.", color: "#7b2ff7", detail: "#f5a623" },
+  { eyebrow: "Peşəkar komanda", title: "Bir uşaq ətrafında bir komanda", lead: "ABA terapevt, loqoped, erqoterapevt, psixoloq və müəllim eyni plan üzərində işləyir.", color: "#2f9be0", detail: "#f06292" },
+  { eyebrow: "Hərtərəfli inkişaf proqramı", title: "Ünsiyyətdən müstəqilliyə qədər", lead: "Tam gün proqramında terapiya, təhsil və gündəlik həyat bacarıqları bir yerdədir.", color: "#43a047", detail: "#7b2ff7" },
+  { eyebrow: "Ailəyə dəstək", title: "Valideyn hər addımda yanımızdadır", lead: "Uşağınızın gününü valideyn platformasından izləyir, nəticələri birlikdə müzakirə edirik.", color: "#f06292", detail: "#2f9be0" },
 ];
 
 export const FACTS = [

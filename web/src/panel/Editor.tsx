@@ -12,6 +12,29 @@ const GROUP = "h1,h2,h3,p,a,button,li,label,dt,dd,summary,figcaption,small";
 const MARK = `@media(hover:hover){[data-slot]:hover,[data-art]:hover{outline:4px solid #ffc043;outline-offset:-4px}:is(${GROUP}):hover{outline:3px dashed #7b2ff7;outline-offset:3px;border-radius:6px}}*{cursor:pointer!important}`;
 type Picked = { texts: { key: string; value: Lang3 }[]; picture?: string; note?: string };
 
+const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** The sentences under a click: only the line that was touched, always whole, never the words inside it. */
+export function textsAt(target: Element, seen: Map<string, string>): string[] {
+  const known = new Map([...seen].map(([text, key]) => [tidy(text), key]));
+  const find = (raw: string | null): string[] => {
+    const text = tidy(raw ?? "");
+    const exact = known.get(text);
+    if (exact || !text) return exact ? [exact] : [];
+    const inside = [...known.keys()].filter((t) => t.length > 3 && t.length * 2 >= text.length && text.includes(t)).sort((a, b) => b.length - a.length);
+    return inside.length ? [known.get(inside[0])!] : [];
+  };
+  const words = target.closest(".word")?.parentElement ?? (target.querySelector(":scope > .word") ? target : null);
+  if (words) return find(words.textContent);
+  const line = [...target.childNodes].filter((n) => n.nodeType === 3 && /\p{L}/u.test(n.textContent!));
+  if (line.length) return [...new Set(line.flatMap((n) => find(n.textContent)))];
+  const group = target.closest(GROUP) ?? target;
+  const all = new Set<string>();
+  const walk = group.ownerDocument.createTreeWalker(group, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode() && all.size < 6) if (!walk.currentNode.parentElement!.closest(".word")) for (const key of find(walk.currentNode.textContent)) all.add(key);
+  return [...all];
+}
+
 export function Editor() {
   const { content, save } = useStore();
   const frame = useRef<HTMLIFrameElement>(null);
@@ -51,15 +74,7 @@ export function Editor() {
       stop(e);
       const under = doc.elementsFromPoint(e.clientX, e.clientY) as HTMLElement[];
       const target = e.target as HTMLElement;
-      const keys = new Set<string>();
-      const walk = doc.createTreeWalker(target.closest(GROUP) ?? target, NodeFilter.SHOW_TEXT);
-      while (walk.nextNode() && keys.size < 6) {
-        const text = walk.currentNode.textContent!.trim();
-        const key = text && (win.incloTexts?.get(text) ?? [...(win.incloTexts ?? [])].filter(([t]) => t.length > 3 && text.includes(t)).map(([, k]) => k));
-        for (const k of [key || []].flat()) if (keys.size < 6) keys.add(k);
-      }
-      const whole = target.closest<HTMLElement>("h1,h2")?.textContent?.replace(/\s+/g, " ") ?? "";
-      if (!keys.size && whole) for (const [t, k] of win.incloTexts ?? []) if (t.length > 3 && whole.includes(t)) keys.add(k);
+      const keys = new Set(textsAt(target, win.incloTexts ?? new Map()));
       const hint = win.incloTexts?.get(target.getAttribute("placeholder") ?? "");
       if (hint) keys.add(hint);
       const art = under.find((x) => x.dataset?.slot || x.dataset?.art);

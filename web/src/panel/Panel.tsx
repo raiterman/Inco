@@ -10,6 +10,7 @@ import { Inbox } from "./Inbox";
 import { Lists } from "./Lists";
 import { Posts } from "./Posts";
 import { Account, Admins, Contact, FirstAdmin, Mail, PasswordForm, Seo } from "./Settings";
+import { joinStrings } from "@/i18n/joined";
 import { api, StoreCtx, type Content, type Store } from "./store";
 import { Texts } from "./Texts";
 
@@ -36,7 +37,7 @@ export function Panel() {
       const me = await api<{ mustChange: boolean }>("panel/me");
       if (me.mustChange) return setState("password");
       const r = await api<{ content: Content; updatedAt: string | null }>("inclo/content");
-      setData({ content: r.content, base: r.updatedAt });
+      setData({ content: { ...r.content, strings: joinStrings(r.content.strings) }, base: r.updatedAt });
       setState("in");
     } catch { setState("login"); }
   }, []);

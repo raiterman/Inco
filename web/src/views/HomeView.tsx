@@ -50,7 +50,7 @@ export function HomeView({ posts }: { posts: Post[] }) {
             <Float amount={40} className="about-detail"><Cutout name="kid2" sizes="230px" /></Float>
           </div>
           <div>
-            <h2><span className="over">{tr("Haqqımızda")} </span>{tr("Autizm və uşaq inkişafı")} {tr("mərkəzi")}</h2>
+            <h2><span className="over">{tr("Haqqımızda")} </span>{tr("Autizm və uşaq inkişafı mərkəzi")}</h2>
             <p className="lead">{tr("Inclo School — hər uşağın fərqliliyinin dəyər gördüyü, potensialının kəşf edildiyi və inkişafının dəstəkləndiyi bir məkandır.")}</p>
             <ul className="points">{TRUST.slice(0, 2).map(([t, p]) => <li key={t}><h3>{tr(t)}</h3><p>{tr(p)}</p></li>)}</ul>
             <div className="actions"><Link className="btn btn-line" href="/haqqimizda">{tr("Ətraflı")}</Link></div>
