@@ -2,10 +2,11 @@ import { revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 import { ADMIN_URL } from "@/lib/cms";
+import { visitorHeaders } from "@/server/visitor";
 
 const COOKIE = "inclo_panel";
 const ALLOWED = [
-  /^panel\/(me|logout|password|smtp|smtp\/test|history|history\/\d+|backup|backup\/(restore|undo)|admins|admins\/[\w-]+(\/password)?)$/,
+  /^panel\/(me|stats|visits|security|logout|password|smtp|smtp\/test|history|history\/\d+|backup|backup\/(restore|undo)|admins|admins\/[\w-]+(\/password)?)$/,
   /^inclo\/(content|upload|admin\/posts|applications|donations)$/,
   /^inclo\/(admin\/posts|applications|donations)\/[\w-]+$/,
 ];
@@ -30,14 +31,13 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
   if (!login && !setup && !token) return fail(401, "Yenidən daxil olun.");
-  const visitor = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   const type = req.headers.get("content-type");
 
   let res: Response;
   try {
-    res = await fetch(`${ADMIN_URL}/api/${path}`, {
+    res = await fetch(`${ADMIN_URL}/api/${path}${read ? req.nextUrl.search : ""}`, {
       method: req.method,
-      headers: { ...(token && { Authorization: `Panel ${token}` }), ...(type && { "Content-Type": type }), "X-Forwarded-For": visitor || "unknown" },
+      headers: { ...(token && { Authorization: `Panel ${token}` }), ...(type && { "Content-Type": type }), ...visitorHeaders(req.headers) },
       body: read ? undefined : await req.arrayBuffer(),
       cache: "no-store",
       signal: AbortSignal.timeout(path.startsWith("panel/backup") ? 240_000 : 40_000),

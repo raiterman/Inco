@@ -3,15 +3,16 @@
 import { randomInt } from "node:crypto";
 import { headers } from "next/headers";
 import { ADMIN_URL, getCms } from "@/lib/cms";
+import { visitorHeaders } from "./visitor";
 import { rowsOf } from "@/lib/blocks";
 import { applicationFor, fileAnswers, formFields, donationOptions, donationSchema, donationTotal } from "@/lib/forms";
 
 async function send(route: string, body: object): Promise<boolean> {
-  const visitor = (await headers()).get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  const visitor = visitorHeaders(await headers());
   try {
     const res = await fetch(`${ADMIN_URL}/api/inclo/${route}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(visitor && { "X-Forwarded-For": visitor }) },
+      headers: { "Content-Type": "application/json", ...visitor },
       body: JSON.stringify(body),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),

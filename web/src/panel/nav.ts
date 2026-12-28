@@ -7,6 +7,9 @@ export interface Row { name: string; icon: IconName; items: string[]; home?: str
 
 const ENTRIES: Record<string, [name: string, icon: IconName]> = {
   overview: ["Ana səhifə", "house"],
+  stats: ["Statistika", "chart-line-up"],
+  visits: ["Ziyarət jurnalı", "list-bullets"],
+  security: ["Təhlükəsizlik", "shield-check"],
   applications: ["Müraciətlər", "tray"],
   donations: ["İanələr", "hand-heart"],
   editor: ["Saytı redaktə et", "pencil-simple"],
@@ -35,6 +38,7 @@ export const MAIN: Row[] = [
   { name: "Komanda", icon: "user", items: ["team", "leadership", "reviews"] },
   { name: "Yazılar", icon: "article", items: ["posts"] },
   { name: "Qalereya", icon: "image", items: ["gallery", "rooms"] },
+  { name: "Statistika", icon: "chart-line-up", items: ["stats", "visits", "security"] },
 ];
 export const WEBSITE: Row[] = [
   { name: "Veb-sayt", icon: "storefront", items: ["editor", "blocks", "texts", "colors", "icons", "seo"], home: "blocks" },

@@ -96,6 +96,7 @@ app.use((req: Request, res: Response, next: any) => {
     if (hasSqlInjection(req.query) || hasSqlInjection(req.body)) {
       const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
       writeLog('security', 'warn', { ip, method: req.method, path: req.path, message: 'SQL Injection cəhdi bloklandı' });
+      panel.audit(req, 'attack.sql', req.path, 'bad');
       return res.status(400).json({ success: false, error: 'Təhlükəli sorğu bloklandı' });
     }
     if (req.body && typeof req.body === 'object') {

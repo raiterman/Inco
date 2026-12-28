@@ -10,6 +10,7 @@ import { Icons } from "./Icons";
 import { Inbox } from "./Inbox";
 import { Blocks, ListEditor, ServicePages } from "./Lists";
 import { detailOf, idOf, known } from "./nav";
+import { SecurityLog, Visits } from "./Logs";
 import { Overview } from "./Overview";
 import { Posts } from "./Posts";
 import { Account, Admins, Backups, Contact, FirstAdmin, Mail, PasswordForm, Seo } from "./Settings";
@@ -17,6 +18,7 @@ import { ACCENTS, Frame, fromHash } from "./Shell";
 import { BLOCKS } from "@/lib/blocks";
 import { joinStrings } from "@/i18n/joined";
 import { api, StoreCtx, type Content, type Store } from "./store";
+import { Stats } from "./Stats";
 import { Texts } from "./Texts";
 
 type State = "wait" | "setup" | "login" | "password" | "in";
@@ -97,6 +99,9 @@ export function Panel() {
         {id === "editor" && <Editor start={detail} />}
         {id === "posts" && <Posts />}
         {id === "texts" && <Texts start={detail} />}
+        {id === "stats" && <Stats />}
+        {id === "visits" && <Visits />}
+        {id === "security" && <SecurityLog />}
         {id === "blocks" && <Blocks />}
         {id === "services" && <ServicePages detail={detail} />}
         {BLOCKS[id] && <ListEditor id={id} />}

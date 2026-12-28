@@ -134,10 +134,6 @@ function checkRateLimit(req: Request, maxReqs = 10, windowMs = 15 * 60 * 1000): 
   return true;
 }
 
-function getClientIp(req: Request): string {
-  return (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
-}
-
 export function registerIncloRoutes(app: Express, rootDir: string, requireAuth: RequestHandler, panel?: Panel) {
   const dataDir = path.join(rootDir, 'data');
   if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
@@ -194,24 +190,10 @@ export function registerIncloRoutes(app: Express, rootDir: string, requireAuth: 
       status TEXT NOT NULL DEFAULT 'Yeni',
       created_at TEXT NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS inclo_audit_log (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      ts TEXT NOT NULL,
-      ip TEXT NOT NULL,
-      action TEXT NOT NULL,
-      detail TEXT DEFAULT ''
-    );
   `);
 
-  const logAudit = (req: Request, action: string, detail = '') => {
-    try {
-      db.prepare('INSERT INTO inclo_audit_log (ts, ip, action, detail) VALUES (?, ?, ?, ?)').run(
-        new Date().toISOString(),
-        getClientIp(req),
-        action,
-        detail.slice(0, 300)
-      );
-    } catch {}
+  const logAudit = (req: Request, action: string, detail = '', level: 'info' | 'warn' = action === 'upload.rejected' ? 'warn' : 'info') => {
+    panel?.audit(req, action, detail, level);
   };
 
   const postCount = (db.prepare('SELECT COUNT(*) as c FROM inclo_posts').get() as any)?.c || 0;
@@ -279,7 +261,7 @@ export function registerIncloRoutes(app: Express, rootDir: string, requireAuth: 
         INSERT INTO inclo_cms (key, value, updated_at) VALUES ('content', ?, ?)
         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
       `).run(serialized, now);
-      logAudit(req, 'cms.update', `size=${serialized.length}`);
+      logAudit(req, 'cms.update');
       res.json({ success: true, content: payload, updatedAt: now });
     } catch (e: any) {
       res.status(500).json({ success: false, error: 'Saxlama zamanı xəta baş verdi' });
@@ -354,7 +336,7 @@ export function registerIncloRoutes(app: Express, rootDir: string, requireAuth: 
         String(b.body || ''), String(b.body_ru || ''), String(b.body_en || ''),
         String(b.image || '').slice(0, 500), now, now
       );
-      logAudit(req, 'post.create', id);
+      logAudit(req, 'post.create', title);
       const created = db.prepare('SELECT * FROM inclo_posts WHERE id = ?').get(id);
       res.json({ success: true, post: created });
     } catch {
@@ -395,7 +377,7 @@ export function registerIncloRoutes(app: Express, rootDir: string, requireAuth: 
         now,
         req.params.id
       );
-      logAudit(req, 'post.update', req.params.id);
+      logAudit(req, 'post.update', title);
       const updated = db.prepare('SELECT * FROM inclo_posts WHERE id = ?').get(req.params.id);
       res.json({ success: true, post: updated });
     } catch {
@@ -415,6 +397,7 @@ export function registerIncloRoutes(app: Express, rootDir: string, requireAuth: 
 
   app.post('/api/inclo/applications', (req: Request, res: Response) => {
     if (!checkRateLimit(req, 10, 15 * 60 * 1000)) {
+      logAudit(req, 'form.limit', req.path.endsWith('donations') ? 'donations' : 'applications', 'warn');
       return res.status(429).json({ success: false, error: 'Çox sayda sorğu. Zəhmət olmasa bir az sonra yenidən cəhd edin.' });
     }
     try {
@@ -479,6 +462,7 @@ export function registerIncloRoutes(app: Express, rootDir: string, requireAuth: 
 
   app.post('/api/inclo/donations', (req: Request, res: Response) => {
     if (!checkRateLimit(req, 10, 15 * 60 * 1000)) {
+      logAudit(req, 'form.limit', req.path.endsWith('donations') ? 'donations' : 'applications', 'warn');
       return res.status(429).json({ success: false, error: 'Çox sayda sorğu. Bir az sonra yenidən cəhd edin.' });
     }
     try {

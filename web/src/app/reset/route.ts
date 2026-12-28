@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_URL } from "@/lib/cms";
+import { visitorOf } from "@/server/visitor";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export async function GET(req: NextRequest) {
   try {
     res = await fetch(`${ADMIN_URL}/api/panel/reset`, {
       method: "POST",
+      headers: { "X-Visitor": visitorOf(req.headers).ip },
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });

@@ -3,6 +3,7 @@ import type { Express, NextFunction, Request, RequestHandler, Response } from 'e
 import type BetterSqlite3 from 'better-sqlite3';
 import bcrypt from 'bcryptjs';
 import nodemailer from 'nodemailer';
+import { createLogs, ipOf, type Level } from './logs.js';
 import { registerBackup } from './panel-backup.js';
 
 const SESSION_HOURS = 12;
@@ -23,6 +24,7 @@ export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Dat
     CREATE TABLE IF NOT EXISTS inclo_panel_setup (id INTEGER PRIMARY KEY CHECK (id = 1), done_at TEXT NOT NULL);
   `);
 
+  const logs = createLogs(db);
   const OWNER = 'admin-root';
   const closeSetup = () => db.prepare('INSERT OR IGNORE INTO inclo_panel_setup VALUES (1, ?)').run(new Date().toISOString());
   const untouched = new Map<string, boolean>();
@@ -59,6 +61,9 @@ export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Dat
     const s = db.prepare('SELECT * FROM inclo_panel_sessions WHERE id = ? AND expires_at > ?').get(hash(token), Date.now()) as Session | undefined;
     return s && users.prepare('SELECT 1 FROM admin_users WHERE id = ? AND is_active = 1').get(s.user_id) ? s : undefined;
   };
+
+  const nameOf = (s?: Session) => (s ? (users.prepare('SELECT username FROM admin_users WHERE id = ?').get(s.user_id) as { username: string } | undefined)?.username ?? '' : '');
+  const audit = (req: Request, action: string, detail = '', level: Level = 'info') => logs.audit(req, action, detail, level, nameOf(sessionOf(req)));
 
   const guard = (older: RequestHandler): RequestHandler => (req, res, next) => {
     const s = sessionOf(req);
@@ -128,13 +133,23 @@ export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Dat
   }
 
   const fails = new Map<string, { n: number; until: number }>();
-  const ipOf = (req: Request) => String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+  /** Panel actions worth keeping in the security log. */
+  const ACTIONS: Record<string, string> = {
+    'POST /api/panel/logout': 'logout', 'POST /api/panel/password': 'password.change', 'POST /api/panel/admins': 'admin.create', 'POST /api/panel/admins/:id/password': 'admin.password', 'DELETE /api/panel/admins/:id': 'admin.delete',
+    'PUT /api/panel/smtp': 'smtp.update', 'POST /api/panel/history/:id': 'cms.restore', 'GET /api/panel/backup': 'backup.download', 'POST /api/panel/backup/restore': 'backup.restore', 'POST /api/panel/backup/undo': 'backup.undo',
+  };
 
   function register(app: Express) {
     const own = (handler: (req: Request, res: Response, s: Session) => unknown, whileMustChange = false) => async (req: Request, res: Response, _next: NextFunction) => {
       const s = sessionOf(req);
       if (!s) return res.status(401).json({ success: false, error: 'Yenidən daxil olun.' });
       if (s.must_change && !whileMustChange) return res.status(403).json({ success: false, error: 'Əvvəlcə yeni şifrə təyin edin.' });
+      const action = ACTIONS[`${req.method} ${req.route?.path}`];
+      if (action) {
+        const who = nameOf(s);
+        const about = action === 'admin.create' ? String(req.body?.username ?? '') : action.startsWith('admin.') ? String(user(req.params.id as string)?.username ?? '') : '';
+        res.on('finish', () => { if (res.statusCode < 400) logs.audit(req, action, about, 'info', who); });
+      }
       try { await handler(req, res, s); } catch (e) { console.error('[panel]', e); res.status(500).json({ success: false, error: 'Xəta baş verdi. Yenidən cəhd edin.' }); }
     };
     const user = (id: string) => users.prepare('SELECT id, username, full_name AS name, email, password FROM admin_users WHERE id = ?').get(id) as any;
@@ -144,6 +159,8 @@ export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Dat
       const password = String(req.body?.password ?? '');
       const keys = [`ip:${ipOf(req)}`, `user:${name}`];
       const wait = Math.max(...keys.map((k) => (fails.get(k)?.until ?? 0) - Date.now()));
+      const shown = /^[a-z0-9._@+-]{1,80}$/.test(name) ? name : '';
+      if (wait > 0) logs.audit(req, 'login.locked', shown, 'bad');
       if (wait > 0) return res.status(429).json({ success: false, error: `Çox cəhd oldu. ${Math.ceil(wait / 60000)} dəqiqə sonra yenidən yoxlayın.` });
       const u = users.prepare('SELECT id, password, is_active FROM admin_users WHERE username = ? OR email = ?').get(name, name) as any;
       const stored: string = u?.password ?? '$2b$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvali';
@@ -153,15 +170,18 @@ export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Dat
           const n = (fails.get(k)?.n ?? 0) + 1;
           fails.set(k, { n: n % 6, until: n >= 6 ? Date.now() + 15 * 60000 : 0 });
         }
+        logs.audit(req, 'login.fail', shown, 'warn');
         return res.status(401).json({ success: false, error: 'İstifadəçi adı və ya şifrə yanlışdır.' });
       }
       keys.forEach((k) => fails.delete(k));
       const mustChange = weak(password) || isTemporary(u.id);
+      logs.audit(req, 'login.ok', '', 'info', (user(u.id) as { username: string }).username);
       res.json({ success: true, token: startSession(u.id, mustChange), mustChange });
     });
 
     app.get('/api/panel/setup', (_req, res) => res.json({ success: true, needed: setupOpen() }));
-    app.post('/api/panel/reset', (_req, res) => {
+    app.post('/api/panel/reset', (req, res) => {
+      logs.audit(req, 'panel.reset', '', 'bad');
       users.prepare('DELETE FROM admin_users').run();
       db.prepare('DELETE FROM inclo_panel_sessions').run();
       db.prepare('DELETE FROM inclo_panel_temporary').run();
@@ -185,6 +205,7 @@ export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Dat
         .run(OWNER, new Date().toISOString(), p.name, p.username, p.email, hashed);
       closeSetup();
       db.prepare('DELETE FROM inclo_panel_sessions').run();
+      logs.audit(req, 'panel.setup', '', 'info', p.username);
       res.json({ success: true, token: startSession(OWNER, false) });
     });
 
@@ -281,9 +302,15 @@ export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Dat
       res.json({ success: true, content: JSON.parse(row.value), updatedAt: now });
     }));
 
+    app.post('/api/inclo/visit', (req, res) => { try { logs.visit(req); } catch (e) { console.error('[visit]', e); } res.status(204).end(); });
+    app.post('/api/inclo/probe', (req, res) => { logs.audit(req, 'attack.probe', String(req.body?.path ?? ''), 'warn'); res.status(204).end(); });
+    app.get('/api/panel/stats', own((req, res) => res.json({ success: true, ...logs.stats(req.query.days) })));
+    app.get('/api/panel/visits', own((req, res) => res.json({ success: true, ...logs.visits(req.query) })));
+    app.get('/api/panel/security', own((req, res) => res.json({ success: true, ...logs.security(req.query) })));
+
     registerBackup(app, db, users, own);
   }
 
-  return { guard, register, keepVersion, formArrived };
+  return { guard, register, keepVersion, formArrived, audit };
 }
 export type Panel = ReturnType<typeof createPanel>;

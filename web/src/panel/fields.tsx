@@ -162,11 +162,11 @@ export function Title({ children, text, action }: { children: ReactNode; text?: 
 }
 /** The top of a list card: filter pills, and a search that opens in their place. */
 export function Filters<T extends string>({ items, value, onChange, find, onFind, hint }: { items: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void; find: string; onFind: (v: string) => void; hint: string }) {
-  const [open, setOpen] = useState(Boolean(find));
+  const [open, setOpen] = useState(false);
   return (
     <div className="pn-filters">
-      {open ? <>
-        <label className="pn-search"><Icon name="magnifying-glass" /><input autoFocus value={find} onChange={(e) => onFind(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { onFind(""); setOpen(false); } }} placeholder={hint} aria-label={hint} /></label>
+      {open || find ? <>
+        <label className="pn-search"><Icon name="magnifying-glass" /><input autoFocus value={find} onChange={(e) => { setOpen(true); onFind(e.target.value); }} onKeyDown={(e) => { if (e.key === "Escape") { onFind(""); setOpen(false); } }} placeholder={hint} aria-label={hint} /></label>
         <button type="button" className="btn btn-line btn-sm" onClick={() => { onFind(""); setOpen(false); }}>Ləğv et</button>
       </> : <>
         <Tabs items={items} value={value} onChange={onChange} />
@@ -178,4 +178,4 @@ export function Filters<T extends string>({ items, value, onChange, find, onFind
 export const Box = ({ title, text, children }: { title?: string; text?: string; children: ReactNode }) => <section className="pn-box">{title && <h2>{title}</h2>}{text && <p className="pn-note">{text}</p>}{children}</section>;
 export const Tabs = <T extends string>({ items, value, onChange }: { items: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) =>
   <div className="pn-tabs">{items.map(([id, name]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>{name}</button>)}</div>;
-export const when = (iso: string) => new Date(iso).toLocaleString("az-AZ", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+export const when = (iso: string) => new Date(iso).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
