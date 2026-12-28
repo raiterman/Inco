@@ -48,8 +48,8 @@ const GUIDE: [string, string, string][] = [
   ["Səhvi geri qaytarmaq", "“Ehtiyat nüsxə” bölməsində əvvəlki versiyalardan birinə qayıdın.", "backup"],
 ];
 
-export function Frame({ place, recent, fresh, go, leave, accent, setAccent, children }: {
-  place: string; recent: string[]; fresh: number; go: (place: string) => void; leave: () => void; accent: string; setAccent: (c: string) => void; children: ReactNode;
+export function Frame({ place, recent, fresh, go, leave, onTour, accent, setAccent, children }: {
+  place: string; recent: string[]; fresh: number; go: (place: string) => void; leave: () => void; onTour: () => void; accent: string; setAccent: (c: string) => void; children: ReactNode;
 }) {
   const id = idOf(place);
   const [menu, setMenu] = useState(false);
@@ -102,7 +102,7 @@ export function Frame({ place, recent, fresh, go, leave, accent, setAccent, chil
       </div>
       <Popup open={popup === "find"} onClose={() => setPopup(null)} label="Axtarış"><Palette onGo={at} recent={recent} /></Popup>
       <Popup open={popup === "guide"} onClose={() => setPopup(null)} label="Bələdçi">
-        <div className="pn-guide"><h2>Bələdçi</h2>{GUIDE.map(([t, p, to]) => <button key={t} type="button" onClick={() => at(to)}><span><b>{t}</b><small>{p}</small></span><Icon name="arrow-right" /></button>)}<button type="button" className="btn btn-line" onClick={() => setPopup(null)}>Bağla</button></div>
+        <div className="pn-guide"><h2>Bələdçi</h2><button type="button" onClick={() => { setPopup(null); onTour(); }}><span><b>Panel turu</b><small>Bütün bölmələri addım-addım yenidən göstərir.</small></span><Icon name="arrow-right" /></button>{GUIDE.map(([t, p, to]) => <button key={t} type="button" onClick={() => at(to)}><span><b>{t}</b><small>{p}</small></span><Icon name="arrow-right" /></button>)}<button type="button" className="btn btn-line" onClick={() => setPopup(null)}>Bağla</button></div>
       </Popup>
     </div>
   );

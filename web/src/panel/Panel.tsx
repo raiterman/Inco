@@ -20,6 +20,7 @@ import { joinStrings } from "@/i18n/joined";
 import { api, StoreCtx, type Content, type Store } from "./store";
 import { Stats } from "./Stats";
 import { Texts } from "./Texts";
+import { Tour, tourStart } from "./Tour";
 
 type State = "wait" | "setup" | "login" | "password" | "in";
 
@@ -31,6 +32,9 @@ export function Panel() {
   const [accent, setAccent] = useState<string>(ACCENTS[0][1]);
   const [fresh, setFresh] = useState(0);
   const [toast, setToast] = useState<{ text: string; bad?: boolean } | null>(null);
+
+  /** The first visit is walked through every section; "again" when it was asked for. */
+  const [tour, setTour] = useState<{ from: number; again: boolean } | null>(null);
 
   const notify = useCallback((text: string, bad?: boolean) => setToast({ text, bad }), []);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.bad ? 8000 : 3500); return () => clearTimeout(t); }, [toast]);
@@ -52,11 +56,11 @@ export function Panel() {
     return () => window.removeEventListener("panel-login", out);
   }, [enter]);
 
-  const show = useCallback((to: string) => {
+  const show = useCallback((to: string, quiet?: boolean) => {
     const id = idOf(to);
     setToast(null);
     setPlace(to);
-    setRecent((now) => [id, ...now.filter((x) => x !== id)].slice(0, 6));
+    if (!quiet) setRecent((now) => [id, ...now.filter((x) => x !== id)].slice(0, 6));
     history.replaceState(null, "", `#${encodeURIComponent(to)}`);
   }, []);
   const go = useCallback((to: string) => { if (known(idOf(to)) && mayLeave()) show(to); }, [show]);
@@ -70,6 +74,9 @@ export function Panel() {
   useEffect(() => {
     if (state === "in") api<{ applications: { status: string }[] }>("inclo/applications").then((r) => setFresh(r.applications.filter((f) => f.status === "Yeni").length)).catch(() => {});
   }, [state]);
+  useEffect(() => { if (state === "in") { const from = window.parent === window ? tourStart() : null; if (from !== null) setTour({ from, again: false }); } else setTour(null); }, [state]);
+  const tourShow = useCallback((to: string) => show(to, true), [show]);
+  const tourEnd = useCallback(() => { setTour(null); show("overview", true); }, [show]);
   const save = useCallback<Store["save"]>(async (content, note = "Yadda saxlandı, saytda görünür") => {
     try {
       const r = await api<{ content: Content; updatedAt: string }>("inclo/content", "PUT", { content, base: data!.base });
@@ -93,7 +100,7 @@ export function Panel() {
   );
   return (
     <StoreCtx value={store}>
-      <Frame place={place} recent={recent.filter((x) => x !== id)} fresh={fresh} go={go} accent={accent} setAccent={(c) => { setAccent(c); localStorage.setItem("inclo_panel_color", c); }} leave={() => { if (!mayLeave()) return; api("panel/logout", "POST").catch(() => {}); setState("login"); }}>
+      <Frame place={place} recent={recent.filter((x) => x !== id)} fresh={fresh} go={go} onTour={() => { if (mayLeave()) setTour({ from: 0, again: true }); }} accent={accent} setAccent={(c) => { setAccent(c); localStorage.setItem("inclo_panel_color", c); }} leave={() => { if (!mayLeave()) return; api("panel/logout", "POST").catch(() => {}); setState("login"); }}>
         {id === "overview" && <Overview onCount={setFresh} />}
         {(id === "applications" || id === "donations") && <Inbox key={id} kind={id} onCount={setFresh} />}
         {id === "editor" && <Editor start={detail} />}
@@ -114,6 +121,7 @@ export function Panel() {
         {id === "account" && <Account />}
         {id === "backup" && <Backups onRestore={(content, base) => setData({ content, base })} />}
       </Frame>
+        {tour && <Tour from={tour.from} again={tour.again} accent={accent} show={tourShow} onEnd={tourEnd} />}
         {toast && <p className={toast.bad ? "pn-toast bad" : "pn-toast"} role={toast.bad ? "alert" : "status"} onClick={() => setToast(null)}><Icon name={toast.bad ? "warning" : "check"} />{toast.text}</p>}
     </StoreCtx>
   );
