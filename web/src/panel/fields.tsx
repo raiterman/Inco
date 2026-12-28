@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Cutout } from "@/components/Cutout";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/icons/names";
 import { ICON_NAMES } from "@/lib/iconChoices";
-import { upload, useStore, type Lang3 } from "./store";
+import { entry, rowOf, spotOf } from "./nav";
+import { Here, upload, useStore, type Lang3 } from "./store";
 
 const unsaved = new Set<object>();
 /** Ask before throwing away edits that are not saved yet. */
@@ -142,11 +143,38 @@ export function SaveBar({ dirty, onSave, onCancel }: { dirty: boolean; onSave: (
       <button type="button" className="btn btn-main btn-sm" disabled={busy} onClick={async () => { setBusy(true); await onSave(); setBusy(false); }}>{busy ? "Saxlanır…" : "Yadda saxla"}</button>
     </div>
   );
-  const top = document.getElementById("pn-save-slot");
+  const top = document.getElementById("pn-save-slot") ?? document.getElementById("pn-save-top");
   return top ? createPortal(bar, top) : bar;
 }
 
-export const Title = ({ children, text }: { children: ReactNode; text?: string }) => <header className="pn-title"><h1>{children}</h1>{text && <p>{text}</p>}</header>;
+/** Where the page sits in the menu: the section's icon, then the list it belongs to. */
+function Trail({ id }: { id: string }) {
+  const { go } = useStore();
+  const row = rowOf(id);
+  if (!row) return null;
+  const top = row.home ?? row.items[0];
+  const list = spotOf(id) !== id ? spotOf(id) : null;
+  return <>{top === id ? <Icon name={row.icon} /> : <button type="button" aria-label={row.name} title={row.name} onClick={() => go(top)}><Icon name={row.icon} /></button>}{top !== id && <Icon name="caret-right" />}{list && <><button type="button" onClick={() => go(list)}>{entry(list).name}</button><Icon name="caret-right" /></>}</>;
+}
+export function Title({ children, text, action }: { children: ReactNode; text?: string; action?: ReactNode }) {
+  const id = useContext(Here);
+  return <header className="pn-title"><div>{id && <Trail id={id} />}<h1>{children}</h1></div>{action && <div>{action}</div>}{text && <p>{text}</p>}</header>;
+}
+/** The top of a list card: filter pills, and a search that opens in their place. */
+export function Filters<T extends string>({ items, value, onChange, find, onFind, hint }: { items: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void; find: string; onFind: (v: string) => void; hint: string }) {
+  const [open, setOpen] = useState(Boolean(find));
+  return (
+    <div className="pn-filters">
+      {open ? <>
+        <label className="pn-search"><Icon name="magnifying-glass" /><input autoFocus value={find} onChange={(e) => onFind(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { onFind(""); setOpen(false); } }} placeholder={hint} aria-label={hint} /></label>
+        <button type="button" className="btn btn-line btn-sm" onClick={() => { onFind(""); setOpen(false); }}>Ləğv et</button>
+      </> : <>
+        <Tabs items={items} value={value} onChange={onChange} />
+        <button type="button" className="pn-ico" aria-label="Axtar" title="Axtar" onClick={() => setOpen(true)}><Icon name="magnifying-glass" /></button>
+      </>}
+    </div>
+  );
+}
 export const Box = ({ title, text, children }: { title?: string; text?: string; children: ReactNode }) => <section className="pn-box">{title && <h2>{title}</h2>}{text && <p className="pn-note">{text}</p>}{children}</section>;
 export const Tabs = <T extends string>({ items, value, onChange }: { items: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) =>
   <div className="pn-tabs">{items.map(([id, name]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>{name}</button>)}</div>;

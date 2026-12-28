@@ -10,8 +10,8 @@ const button = <button type="button" />;
 const noArrow = () => null;
 
 /** The panel's menu on react-pro-sidebar: rows from nav.ts, a narrow mode, and a drawer on phones. */
-export function Sidebar({ id: page, fresh, small, onSmall, open, onClose, go, leave }: {
-  id: string; fresh: number; small: boolean; onSmall: (v: boolean) => void; open: boolean; onClose: () => void; go: (place: string) => void; leave: () => void;
+export function Sidebar({ id: page, fresh, small, open, onClose, go }: {
+  id: string; fresh: number; small: boolean; open: boolean; onClose: () => void; go: (place: string) => void;
 }) {
   const id = spotOf(page);
   const [shut, setShut] = useState(false);
@@ -60,7 +60,6 @@ export function Sidebar({ id: page, fresh, small, onSmall, open, onClose, go, le
   return (
     <ProSidebar ref={root} id="pn-nav" className="pn-nav" width="240px" collapsedWidth="62px" collapsed={narrow} customBreakPoint="1000px" onBreakPoint={setPhone} toggled={open} onBackdropClick={onClose} backgroundColor="#ebebeb" transitionDuration={180}>
       <div className="pn-logo"><Brand />
-        <button type="button" className="pn-fold" aria-label={small ? "Menyunu genişləndir" : "Menyunu yığ"} onClick={() => onSmall(!small)}><Icon name={small ? "caret-right" : "caret-left"} /></button>
         <button type="button" className="pn-shut" aria-label="Menyunu bağla" onClick={onClose}><Icon name="x" /></button>
       </div>
       <div className="pn-menus">
@@ -70,7 +69,6 @@ export function Sidebar({ id: page, fresh, small, onSmall, open, onClose, go, le
       </div>
       <Menu className="pn-end" aria-label="Ayarlar" closeOnClick renderExpandIcon={noArrow}>
         {row(SETTINGS)}
-        <MenuItem icon={<Icon name="sign-out" />} title={narrow ? "Çıxış" : undefined} aria-label={narrow ? "Çıxış" : undefined} component={button} onClick={leave}>Çıxış</MenuItem>
       </Menu>
     </ProSidebar>
   );

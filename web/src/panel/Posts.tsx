@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { POST_TYPES } from "@/lib/content";
-import { Box, mayLeave, Picture, Remove, SaveBar, Switch, Title, Tri } from "./fields";
+import { Box, Filters, mayLeave, Picture, Remove, SaveBar, Switch, Title, Tri } from "./fields";
 import { api, useStore, type Lang3 } from "./store";
 
 type Post = Record<"id" | "type" | "status" | "date" | "title" | "title_ru" | "title_en" | "summary" | "summary_ru" | "summary_en" | "body" | "body_ru" | "body_en" | "image", string>;
@@ -14,6 +14,8 @@ export function Posts() {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [draft, setDraft] = useState<Post | null>(null);
   const [saved, setSaved] = useState<Post | null>(null);
+  const [find, setFind] = useState("");
+  const [only, setOnly] = useState<"" | "published" | "draft">("");
   const load = useCallback(() => api<{ posts: Post[] }>("inclo/admin/posts").then((r) => setPosts(r.posts)).catch((e) => notify(e.message, true)), [notify]);
   useEffect(() => { load(); }, [load]);
   const edit = (p: Post | null) => { setDraft(p); setSaved(p); };
@@ -45,18 +47,21 @@ export function Posts() {
       </>
     );
   }
+  const list = (posts ?? []).filter((p) => (!only || (p.status === "draft") === (only === "draft")) && `${p.title} ${p.title_ru} ${p.title_en}`.toLocaleLowerCase("az").includes(find.trim().toLocaleLowerCase("az")));
   return (
     <>
-      <Title text="Tədbirlər, elanlar, bloq və valideynlər üçün materiallar.">Yazılar</Title>
-      <button type="button" className="btn btn-main" onClick={() => edit({ ...EMPTY, date: new Date().toLocaleDateString("sv") })}><Icon name="plus" />Yeni yazı</button>
-      {posts?.length === 0 && <p className="pn-note">Hələ yazı yoxdur. “Yeni yazı” düyməsini basın.</p>}
-      <ul className="pn-rows">
-        {posts?.map((p) => (
+      <Title text="Tədbirlər, elanlar, bloq və valideynlər üçün materiallar." action={<button type="button" className="btn btn-main btn-sm" onClick={() => edit({ ...EMPTY, date: new Date().toLocaleDateString("sv") })}>Yeni yazı</button>}>Yazılar</Title>
+      <section className="pn-index">
+        <Filters items={[["", "Hamısı"], ["published", "Saytda"], ["draft", "Qaralama"]]} value={only} onChange={setOnly} find={find} onFind={setFind} hint="Başlıqda axtar" />
+        {posts && !list.length && <p className="pn-empty">{posts.length ? "Heç nə tapılmadı." : "Hələ yazı yoxdur. “Yeni yazı” düyməsini basın."}</p>}
+        <ul className="pn-rows">
+        {list.map((p) => (
           <li key={p.id}><button type="button" onClick={() => edit(p)}><b>{p.title}</b><small>{POST_TYPES[p.type]}, {p.date}{p.status === "draft" && ", qaralama"}</small></button>
             {p.status === "published" && <a className="pn-link" href={`/yazi?id=${p.id}`} target="_blank" rel="noopener"><Icon name="eye" />Bax</a>}
             <Remove onYes={async () => { try { await api(`inclo/admin/posts/${p.id}`, "DELETE"); load(); } catch (e) { notify((e as Error).message, true); } }} /></li>
         ))}
-      </ul>
+        </ul>
+      </section>
     </>
   );
 }

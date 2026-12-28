@@ -79,3 +79,5 @@ export interface Store {
 }
 export const StoreCtx = createContext<Store | null>(null);
 export const useStore = () => useContext(StoreCtx)!;
+/** The open section, so a page title can show where it belongs. Empty outside the panel frame. */
+export const Here = createContext("");

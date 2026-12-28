@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Box, Remove, Title, when } from "./fields";
+import { Filters, Remove, Title, when } from "./fields";
 import { waDigits } from "@/lib/contact";
 import { api, useStore } from "./store";
 
@@ -13,6 +13,7 @@ export function Inbox({ kind: tab, onCount }: { kind: keyof typeof STATUS; onCou
   const { notify } = useStore();
   const [forms, setForms] = useState<Form[] | null>(null);
   const [find, setFind] = useState("");
+  const [only, setOnly] = useState("");
 
   useEffect(() => {
     api<Record<string, Form[]>>(`inclo/${tab}`).then((r) => setForms(r[tab])).catch((e) => notify(e.message, true));
@@ -20,7 +21,7 @@ export function Inbox({ kind: tab, onCount }: { kind: keyof typeof STATUS; onCou
   const fresh = forms?.filter((f) => f.status === "Yeni").length ?? 0;
   useEffect(() => { if (forms && tab === "applications") onCount(fresh); }, [forms, fresh, tab, onCount]);
 
-  const list = (forms ?? []).filter((f) => !find || Object.values(f).join(" ").toLocaleLowerCase("az").includes(find.toLocaleLowerCase("az")));
+  const list = (forms ?? []).filter((f) => (!only || f.status === only) && (!find || Object.values(f).join(" ").toLocaleLowerCase("az").includes(find.toLocaleLowerCase("az"))));
   const act = async (f: Form, status?: string) => {
     try {
       await api(`inclo/${tab}/${f.id}`, status ? "PATCH" : "DELETE", status ? { status } : undefined);
@@ -38,15 +39,13 @@ export function Inbox({ kind: tab, onCount }: { kind: keyof typeof STATUS; onCou
 
   return (
     <>
-      <Title text={forms ? `${fresh} yeni, cəmi ${forms.length}` : undefined}>{tab === "applications" ? "Müraciətlər" : "İanələr"}</Title>
-      <div className="pn-tools">
-        <label className="pn-search"><Icon name="magnifying-glass" /><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ad və ya telefon axtar" /></label>
-        {list.length > 0 && <button type="button" className="btn btn-line btn-sm" onClick={download}><Icon name="download-simple" />Excel üçün</button>}
-      </div>
-      {!forms ? <p className="pn-note">Yüklənir…</p> : !list.length ? <Box><p className="pn-note">{find ? "Heç nə tapılmadı." : tab === "applications" ? "Hələ müraciət yoxdur. Saytdakı form doldurulanda burada görünəcək." : "Hələ ianə yoxdur."}</p></Box> : (
-        <ul className="pn-items">
+      <Title text={forms ? `${fresh} yeni, cəmi ${forms.length}` : undefined} action={list.length > 0 && <button type="button" className="btn btn-line btn-sm" onClick={download}><Icon name="download-simple" />Excel üçün</button>}>{tab === "applications" ? "Müraciətlər" : "İanələr"}</Title>
+      <section className="pn-index">
+        <Filters items={[["", "Hamısı"], ...STATUS[tab].map((s) => [s, s] as const)]} value={only} onChange={setOnly} find={find} onFind={setFind} hint="Ad və ya telefon axtar" />
+        {!forms ? <p className="pn-empty">Yüklənir…</p> : !list.length ? <p className="pn-empty">{forms.length ? "Heç nə tapılmadı." : tab === "applications" ? "Hələ müraciət yoxdur. Saytdakı form doldurulanda burada görünəcək." : "Hələ ianə yoxdur."}</p> : (
+        <ul>
           {list.map((f) => (
-            <li key={f.id} className={f.status === "Yeni" ? "pn-box pn-form new" : "pn-box pn-form"}>
+            <li key={f.id} className={f.status === "Yeni" ? "pn-form new" : "pn-form"}>
               <div className="pn-form-top">
                 <h2>{f.parent_name || f.name || "Adsız"}{tab === "donations" && <em>{f.amount} AZN</em>}</h2>
                 <time dateTime={f.created_at}>{when(f.created_at)}</time>
@@ -61,8 +60,8 @@ export function Inbox({ kind: tab, onCount }: { kind: keyof typeof STATUS; onCou
               </div>
             </li>
           ))}
-        </ul>
-      )}
+        </ul>)}
+      </section>
     </>
   );
 }

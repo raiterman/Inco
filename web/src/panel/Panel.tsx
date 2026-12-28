@@ -25,7 +25,7 @@ export function Panel() {
   const [state, setState] = useState<State>("wait");
   const [data, setData] = useState<{ content: Content; base: string | null } | null>(null);
   const [place, setPlace] = useState("overview");
-  const [tabs, setTabs] = useState<string[]>(["overview"]);
+  const [recent, setRecent] = useState<string[]>([]);
   const [accent, setAccent] = useState<string>(ACCENTS[0][1]);
   const [fresh, setFresh] = useState(0);
   const [toast, setToast] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -54,24 +54,17 @@ export function Panel() {
     const id = idOf(to);
     setToast(null);
     setPlace(to);
-    setTabs((now) => (now.includes(id) ? now : ["overview", ...now.slice(1).slice(-7), id]));
+    setRecent((now) => [id, ...now.filter((x) => x !== id)].slice(0, 6));
     history.replaceState(null, "", `#${encodeURIComponent(to)}`);
   }, []);
   const go = useCallback((to: string) => { if (known(idOf(to)) && mayLeave()) show(to); }, [show]);
-  const close = (id: string) => {
-    const open = id === idOf(place);
-    if (open && !mayLeave()) return;
-    const rest = tabs.filter((t) => t !== id);
-    setTabs(rest);
-    if (open) show(rest[Math.max(0, tabs.indexOf(id) - 1)]);
-  };
   useEffect(() => {
-    try { setTabs(["overview", ...(JSON.parse(localStorage.getItem("inclo_panel_tabs") ?? "[]") as string[]).filter((t) => t !== "overview" && known(t))]); } catch {}
+    try { setRecent((JSON.parse(localStorage.getItem("inclo_panel_recent") ?? "[]") as string[]).filter(known)); } catch {}
     const color = localStorage.getItem("inclo_panel_color");
     if (ACCENTS.some(([, c]) => c === color)) setAccent(color!);
     if (known(idOf(fromHash()))) show(fromHash());
   }, [show]);
-  useEffect(() => { if (state === "in") localStorage.setItem("inclo_panel_tabs", JSON.stringify(tabs)); }, [tabs, state]);
+  useEffect(() => { if (state === "in") localStorage.setItem("inclo_panel_recent", JSON.stringify(recent)); }, [recent, state]);
   useEffect(() => {
     if (state === "in") api<{ applications: { status: string }[] }>("inclo/applications").then((r) => setFresh(r.applications.filter((f) => f.status === "Yeni").length)).catch(() => {});
   }, [state]);
@@ -98,7 +91,7 @@ export function Panel() {
   );
   return (
     <StoreCtx value={store}>
-      <Frame place={place} tabs={tabs} fresh={fresh} go={go} close={close} accent={accent} setAccent={(c) => { setAccent(c); localStorage.setItem("inclo_panel_color", c); }} leave={() => { if (!mayLeave()) return; api("panel/logout", "POST").catch(() => {}); setState("login"); }}>
+      <Frame place={place} recent={recent.filter((x) => x !== id)} fresh={fresh} go={go} accent={accent} setAccent={(c) => { setAccent(c); localStorage.setItem("inclo_panel_color", c); }} leave={() => { if (!mayLeave()) return; api("panel/logout", "POST").catch(() => {}); setState("login"); }}>
         {id === "overview" && <Overview onCount={setFresh} />}
         {(id === "applications" || id === "donations") && <Inbox key={id} kind={id} onCount={setFresh} />}
         {id === "editor" && <Editor start={detail} />}

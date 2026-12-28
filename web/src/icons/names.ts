@@ -138,5 +138,6 @@ export const ICONS = {
   "hand-coins": [true, "\uea8c"],
   "storefront": [true, "\ue470"],
   "tag": [true, "\ue478"],
+  "sidebar-simple": [true, "\uec24"],
 } as const;
 export type IconName = keyof typeof ICONS;

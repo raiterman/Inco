@@ -1,10 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Icon } from "@/components/Icon";
 import { EXTRA } from "@/i18n/extra";
 import used from "@/i18n/used.json";
-import { SaveBar, Tabs, Title, Tri } from "./fields";
+import { Filters, SaveBar, Title, Tri } from "./fields";
 import { textOf, useStore, withText, type Content, type Lang3 } from "./store";
 
 const PAGE = 30;
@@ -27,13 +26,11 @@ export function Texts({ start = "" }: { start?: string }) {
   return (
     <>
       <Title text="Saytdakı bütün mətnlər, düymələr və xəbərdarlıqlar. Yerini görərək dəyişmək istəyirsinizsə, “Saytı redaktə et” daha rahatdır.">Mətnlər</Title>
-      <div className="pn-tools">
-        <label className="pn-search"><Icon name="magnifying-glass" /><input value={find} onChange={(e) => { setFind(e.target.value); setShown(PAGE); }} placeholder="Üç dildən birində axtarın" /></label>
-        <Tabs items={[["all", "Hamısı"], ["missing", "Tərcüməsi yoxdur"], ["changed", "Dəyişdirilib"]]} value={only} onChange={(v) => { setOnly(v); setShown(PAGE); }} />
-      </div>
-      <p className="pn-note" role="status">{rows.length} mətn</p>
-      <ul className="pn-items tight">{rows.slice(0, shown).map(({ key, value }) => <li key={key} className="pn-box"><Tri value={edits[key] ?? value} onChange={(v) => setEdits({ ...edits, [key]: v })} /></li>)}</ul>
-      {rows.length > shown && <button type="button" className="btn btn-line" onClick={() => setShown(shown + PAGE)}>Daha çox göstər</button>}
+      <section className="pn-index">
+        <Filters items={[["all", "Hamısı"], ["missing", "Tərcüməsi yoxdur"], ["changed", "Dəyişdirilib"]]} value={only} onChange={(v) => { setOnly(v); setShown(PAGE); }} find={find} onFind={(v) => { setFind(v); setShown(PAGE); }} hint="Üç dildən birində axtarın" />
+        <ul>{rows.slice(0, shown).map(({ key, value }) => <li key={key}><Tri value={edits[key] ?? value} onChange={(v) => setEdits({ ...edits, [key]: v })} /></li>)}</ul>
+        <footer><p role="status">{rows.length ? `${Math.min(shown, rows.length)} / ${rows.length} mətn` : "Heç nə tapılmadı."}</p>{rows.length > shown && <button type="button" className="btn btn-line btn-sm" onClick={() => setShown(shown + PAGE)}>Daha çox göstər</button>}</footer>
+      </section>
       <SaveBar dirty={Object.keys(edits).length > 0} onCancel={() => setEdits({})} onSave={async () => { if (await save(Object.entries(edits).reduce((c, [k, v]) => withText(c, k, v), content))) setEdits({}); }} />
     </>
   );

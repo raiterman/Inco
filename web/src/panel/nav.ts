@@ -42,6 +42,7 @@ export const WEBSITE: Row[] = [
 ];
 export const SETTINGS: Row = { name: "Ayarlar", icon: "gear", items: ["contact", "mail", "admins", "account", "backup"] };
 const ROWS = [...MAIN, ...WEBSITE, SETTINGS];
+export const rowOf = (id: string) => ROWS.find((r) => r.items.includes(spotOf(id)));
 /** The menu shows one row for all page lists; an open list lights that row up. */
 export const spotOf = (id: string) => (PAGE_LISTS.includes(id) ? "blocks" : id);
 
