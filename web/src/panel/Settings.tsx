@@ -106,8 +106,36 @@ const SMTP_HELP: [RegExp, string][] = [
 ];
 const smtpHelp = (error: string) => SMTP_HELP.find(([r]) => r.test(error))?.[1] ?? error;
 
+type Server = { name: string; host: string; port: number };
+/** Looks up which server really sends mail for the address; people often pick Gmail or Outlook for a mailbox of their own domain. */
+function ServerCheck({ email, host, onPick }: { email: string; host: string; onPick: (s: Server) => void }) {
+  const [r, setR] = useState<{ email: string; found: Server | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  useEffect(() => {
+    setR(null); setBusy(false);
+    if (!valid) return;
+    let off = false;
+    const t = setTimeout(() => {
+      setBusy(true);
+      api<{ found: Server | null }>(`panel/smtp/find?${new URLSearchParams({ email: email.trim() })}`).then(({ found }) => { if (!off) setR({ email, found }); }).catch(() => {}).finally(() => { if (!off) setBusy(false); });
+    }, 700);
+    return () => { off = true; clearTimeout(t); };
+  }, [email, valid]);
+  const domain = email.trim().split("@")[1];
+  const known = SERVERS.find(([, h]) => h === host)?.[0];
+  if (busy) return <p className="pn-note" role="status">{domain} üçün poçt serveri axtarılır…</p>;
+  if (!r) return null;
+  if (!r.found) return known ? null : <p className="pn-note" role="status">{domain} üçün server özü tapılmadı. SMTP server və portu saytınızın hostinq şirkətindən soruşun.</p>;
+  if (r.found.host === host.trim().toLowerCase()) return <p className="pn-note" role="status">Server düzgündür: {domain} poçtu {r.found.host} ilə işləyir.</p>;
+  return (
+    <div className="pn-warn" role="status"><Icon name="warning" /><div><p>{known ? `${domain} poçtu ${known} deyil.` : `${domain} üçün başqa server tapıldı.`} Düzgün server: <b>{r.found.host}</b>, port <b>{r.found.port}</b>.</p>
+      <button type="button" className="btn btn-line btn-sm" onClick={() => onPick(r.found!)}>Bu serveri seç</button></div></div>
+  );
+}
+
 export function Mail() {
-  const { notify } = useStore();
+  const { notify, go, content } = useStore();
   const [saved, setSaved] = useState<Smtp | null>(null);
   const [s, setS] = useState<Smtp | null>(null);
   const [log, setLog] = useState<{ id: number; ts: string; recipient: string; subject: string; error?: string }[]>([]);
@@ -122,10 +150,12 @@ export function Mail() {
     <>
       <Title text="Yeni müraciət və ianə gələndə sizə məktub göndərilsin.">E-poçt (SMTP)</Title>
       <Box title="1. Poçt xidmətini seçin">
+        <p className="pn-note">Ünvanınız info@saytınız.az kimidirsə, “Başqa” seçin. Əmin deyilsinizsə, 2-ci addımda e-poçtu yazın, panel serveri özü tapacaq.</p>
         <div className="pn-tabs">{SERVERS.map(([n, host, port]) => <button key={n} type="button" aria-pressed={s.host === host} onClick={() => set({ host, port })}>{n}</button>)}<button type="button" aria-pressed={!preset} onClick={() => set({ host: "" })}>Başqa</button></div>
         {!preset && <div className="pn-two"><Field label="SMTP server" placeholder="mail.sayt.az" value={s.host} onChange={(host) => set({ host })} /><Field label="Port" type="number" hint="Adətən 587, bəzən 465" value={String(s.port)} onChange={(v) => set({ port: Number(v) })} /></div>}
       </Box>
-      <Box title="2. Göndərən hesab" text={s.host === "smtp.gmail.com" ? "Gmail adi şifrəni qəbul etmir. Google hesabında 2 addımlı girişi açın və “App password” yaradın, onu bura yazın." : undefined}>
+      <Box title="2. Göndərən hesab" text={s.host === "smtp.gmail.com" ? "Gmail adi şifrəni qəbul etmir. Google hesabında 2 addımlı girişi açın və “App password” yaradın, onu bura yazın." : preset ? undefined : "Bura e-poçt qutusunun öz şifrəsini yazın: həmin ünvana daxil olanda istifadə etdiyiniz şifrə."}>
+        <ServerCheck email={s.user} host={s.host} onPick={({ host, port }) => set({ host, port })} />
         <div className="pn-two">
           <Field label="İstifadəçi (e-poçt)" value={s.user} onChange={(user) => set({ user, from_email: !s.from_email || s.from_email === s.user ? user : s.from_email, notify_email: !s.notify_email || s.notify_email === s.user ? user : s.notify_email })} />
           <Field label="Şifrə" type="password" auto="new-password" placeholder={s.hasPassword ? "Saxlanılıb" : ""} hint={s.hasPassword ? "Dəyişmirsinizsə, boş saxlayın" : undefined} value={s.password ?? ""} onChange={(password) => set({ password })} />
@@ -137,7 +167,8 @@ export function Mail() {
         <Field label="Bildiriş ünvanı" hint="Bir neçə ünvanı vergüllə ayırın" value={s.notify_email} onChange={(notify_email) => set({ notify_email })} />
         <Switch label="Bildirişlər işləsin" on={s.enabled} onChange={(enabled) => set({ enabled })} />
         {s.host && (!s.enabled || !s.notify_email) && <p className="pn-warn"><Icon name="warning" />{s.enabled ? "Bildiriş ünvanı boşdur, yeni müraciətlər sizə göndərilməyəcək." : "Bildirişlər sönülüdür, yeni müraciətlər yalnız paneldə görünəcək."}</p>}
-        <Switch label="İanə edənə kod və bank rekvizitləri göndərilsin" hint="IBAN “Əlaqə və logo” bölməsində yazılmış olmalıdır." on={s.donorReply} onChange={(donorReply) => set({ donorReply })} />
+        <Switch label="İanə edənə kod və bank rekvizitləri göndərilsin" hint="IBAN “İanələr” → “Bank rekvizitləri” bölməsində yazılmış olmalıdır." on={s.donorReply} onChange={(donorReply) => set({ donorReply })} />
+        {!hasIban(content.bank?.details ?? "") && <p className="pn-note">IBAN hələ yazılmayıb. <button type="button" className="pn-link" onClick={() => go("donate")}>Bank rekvizitlərini aç<Icon name="arrow-right" /></button></p>}
       </Box>
       <Box title="4. Yoxlayın" text={s !== saved ? "Əvvəlcə ayarları yadda saxlayın." : undefined}>
         <div className="pn-test"><Field label="Sınaq məktubu hara getsin" value={to} onChange={setTo} />

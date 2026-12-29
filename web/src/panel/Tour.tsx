@@ -24,7 +24,7 @@ const seen = (selectors: string[] = []) => {
   return null;
 };
 
-/** Walks through the whole panel. The first time it can only be finished; when it is replayed it can be closed. */
+/** Walks through the whole panel. Finished or skipped, it does not open by itself again. */
 export function Tour({ from, again, accent, show, onEnd }: { from: number; again: boolean; accent: string; show: (place: string) => void; onEnd: () => void }) {
   const [n, setN] = useState(from);
   const [rect, setRect] = useState<Rect | null>(null);
@@ -33,20 +33,23 @@ export function Tour({ from, again, accent, show, onEnd }: { from: number; again
   const card = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const step = STEPS[n];
+  const end = () => { localStorage.setItem(KEY, "done"); onEnd(); };
+  const quit = useRef(end);
+  quit.current = end;
 
   useEffect(() => { const d = box.current!; d.showModal(); return () => d.close(); }, []);
-  // Capture on the window, so neither Escape nor the panel's own ⌘K gets past the tour.
+  // Capture on the window: Escape skips the tour, and the panel's own ⌘K stays shut under it.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); e.stopImmediatePropagation(); }
-      if (e.key === "Escape" && again) onEnd();
+      if (e.key === "Escape") quit.current();
       if (e.repeat) return;
       if (e.key === "ArrowRight") card.current?.querySelector<HTMLElement>("[data-next]")?.click();
       if (e.key === "ArrowLeft") card.current?.querySelector<HTMLElement>("[data-back]")?.click();
     };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
-  }, [again, onEnd]);
+  }, [again]);
 
   const shown = useRef("");
   useEffect(() => {
@@ -86,13 +89,12 @@ export function Tour({ from, again, accent, show, onEnd }: { from: number; again
     return () => clearInterval(t);
   }, [n, step, again, show]);
 
-  const end = () => { localStorage.setItem(KEY, "done"); onEnd(); };
   const last = n === STEPS.length - 1;
   return (
     <dialog ref={box} className="pn-tour" style={{ "--pa": accent } as React.CSSProperties} aria-labelledby="tour-title" aria-describedby="tour-text" onCancel={(e) => e.preventDefault()} onClose={() => { if (box.current?.isConnected && !box.current.open) box.current.showModal(); }}>
       <div className={rect ? "pn-light" : "pn-light none"} style={rect ?? undefined} aria-hidden="true" />
       <div ref={card} className="pn-step" style={spot}>
-        <header><span>{step.part}</span><small>Bölmə {PARTS.indexOf(step.part) + 1} / {PARTS.length}</small>{again && <button type="button" aria-label="Turu bağla" title="Turu bağla" onClick={onEnd}><Icon name="x" /></button>}</header>
+        <header><span>{step.part}</span><small>Bölmə {PARTS.indexOf(step.part) + 1} / {PARTS.length}</small><button type="button" onClick={end}>Turu keç<Icon name="x" /></button></header>
         <div className="pn-step-bar" role="progressbar" aria-label="Turun gedişi" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={n + 1}><i style={{ width: `${((n + 1) / STEPS.length) * 100}%` }} /></div>
         <div aria-live="polite">
           <h2 id="tour-title">{step.title}</h2>

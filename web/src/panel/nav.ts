@@ -42,7 +42,7 @@ export const MAIN: Row[] = [
 ];
 export const WEBSITE: Row[] = [
   { name: "Veb-sayt", icon: "storefront", items: ["editor", "blocks", "texts", "colors", "icons", "seo"], home: "blocks" },
-  { name: "Menyular", icon: "list", items: ["menu", "menuTop", "footerLinks", "socials"] },
+  { name: "Menyular", icon: "list", items: ["menu", "menuTop", "footerLinks", "footerServices", "footerMethods", "socials"] },
 ];
 export const SETTINGS: Row = { name: "Ayarlar", icon: "gear", items: ["contact", "mail", "admins", "account", "backup"] };
 const ROWS = [...MAIN, ...WEBSITE, SETTINGS];

@@ -4,6 +4,7 @@ import type BetterSqlite3 from 'better-sqlite3';
 import bcrypt from 'bcryptjs';
 import nodemailer from 'nodemailer';
 import { createLogs, ipOf, type Level } from './logs.js';
+import { findMail } from './mail-finder.js';
 import { findPlaces } from './places.js';
 import { registerBackup } from './panel-backup.js';
 
@@ -285,6 +286,7 @@ export function createPanel(db: BetterSqlite3.Database, users: BetterSqlite3.Dat
       res.json({ success: true });
     }));
 
+    app.get('/api/panel/smtp/find', own(async (req, res) => { res.json({ success: true, found: await findMail(String(req.query.email ?? '')) }); }));
     app.post('/api/panel/smtp/test', own(async (req, res) => {
       const to = String(req.body?.to ?? '').trim();
       if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(to)) return res.status(400).json({ success: false, error: 'E-poçt ünvanını düzgün yazın.' });
