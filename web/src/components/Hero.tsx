@@ -7,7 +7,6 @@ import { lookOf } from "@/lib/blocks";
 import { SLIDES } from "@/lib/content";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/motion";
 import { HeroArt } from "./HeroArt";
-import { Icon } from "./Icon";
 import { useBlock } from "./SiteProvider";
 
 const INTERVAL = 8000;
@@ -20,7 +19,6 @@ export function Hero() {
   const { tr } = useLang();
   const [current, setCurrent] = useState(0);
   const [held, setHeld] = useState(false);
-  const [stopped, setStopped] = useState(false);
   const root = useRef<HTMLElement>(null);
 
   const slides = useBlock("slides").map((s, i) => { const look = lookOf(s.look, i); return { eyebrow: s.eyebrow, title: s.title, lead: s.lead, image: s.image, look, color: SLIDES[look].color }; });
@@ -28,10 +26,10 @@ export function Hero() {
   const go = (n: number) => setCurrent((n + slides.length) % slides.length);
 
   useEffect(() => {
-    if (count < 2 || held || stopped || !window.matchMedia(MOTION_OK).matches) return;
+    if (count < 2 || held || !window.matchMedia(MOTION_OK).matches) return;
     const t = setTimeout(() => setCurrent((c) => (c + 1) % count), INTERVAL);
     return () => clearTimeout(t);
-  }, [current, held, stopped, count]);
+  }, [current, held, count]);
 
   useGSAP(() => {
     gsap.matchMedia().add(MOTION_OK, () => {
@@ -73,11 +71,6 @@ export function Hero() {
           })}
         </div>
         {count > 1 && <div className="hero-ctl">
-          <button type="button" className="arr" aria-label={tr("Əvvəlki slayd")} onClick={() => go(current - 1)}><Icon name="caret-left" /></button>
-          <button type="button" className="arr" aria-label={tr("Növbəti slayd")} onClick={() => go(current + 1)}><Icon name="caret-right" /></button>
-          <button type="button" className="arr" aria-label={tr(stopped ? "Slaydları davam etdir" : "Slaydları dayandır")} onClick={() => setStopped(!stopped)}>
-            <Icon name={stopped ? "play" : "pause"} />
-          </button>
           <div className="dots" role="group" aria-label={tr("Slayd seçimi")}>
             {slides.map((s, i) => (
               <button key={i} type="button" aria-label={tr(s.eyebrow || s.title)} aria-current={i === current} onClick={() => go(i)} />
